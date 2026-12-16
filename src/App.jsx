@@ -1,0 +1,163 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useStore } from './store.jsx';
+import { Btn, Field, Input } from './ui.jsx';
+import { verstehe } from './lib/assist.js';
+import { heute } from './seed.js';
+import Uebersicht from './pages/Uebersicht.jsx';
+import Aufgaben from './pages/Aufgaben.jsx';
+import Kommunikation from './pages/Kommunikation.jsx';
+import Kalender from './pages/Kalender.jsx';
+import Kontakte from './pages/Kontakte.jsx';
+import Suchkunden from './pages/Suchkunden.jsx';
+import Objekte from './pages/Objekte.jsx';
+import Vorgaenge from './pages/Vorgaenge.jsx';
+import Dateien from './pages/Dateien.jsx';
+import Wertermittlung from './pages/Wertermittlung.jsx';
+import Expose from './pages/Expose.jsx';
+import KI from './pages/KI.jsx';
+import Einstellungen from './pages/Einstellungen.jsx';
+
+const NAV = [
+  ['Arbeit'],
+  ['uebersicht', 'Übersicht', '◎', Uebersicht],
+  ['aufgaben', 'Aufgaben', '✓', Aufgaben],
+  ['kommunikation', 'Kommunikation', '✉', Kommunikation],
+  ['kalender', 'Kalender', '▦', Kalender],
+  ['Bestand'],
+  ['kontakte', 'Kontakte und Parteien', '☺', Kontakte],
+  ['suchkunden', 'Suchkunden', '⌕', Suchkunden],
+  ['objekte', 'Objekte', '⌂', Objekte],
+  ['vorgaenge', 'Vorgänge', '➜', Vorgaenge],
+  ['dateien', 'Dateien', '▤', Dateien],
+  ['Werkzeuge'],
+  ['wertermittlung', 'Wertermittlung', '€', Wertermittlung],
+  ['expose', 'Exposé-Studio', '✎', Expose],
+  ['ki', 'KI-Lösungen', '✦', KI],
+  ['einstellungen', 'Einstellungen', '⚙', Einstellungen]
+];
+
+function Login({ onLogin }) {
+  const [schritt, setSchritt] = useState(1);
+  const [code, setCode] = useState('');
+  return (
+    <div className="login">
+      <div className="box">
+        <div className="row"><div className="av" style={{ width: 42, height: 42, background: '#1F6F77', color: '#fff', fontSize: 16 }}>N</div><div><b>Nordic Maklerportal</b><div className="small muted">Prototyp mit Musterdaten</div></div></div>
+        {schritt === 1 ? (
+          <>
+            <Field label="Konto"><Input value="nele@nordic-immobilien.example" onChange={() => {}} readOnly /></Field>
+            <Btn p onClick={() => setSchritt(2)}>Mit Google anmelden (Simulation)</Btn>
+            <p className="tiny muted" style={{ margin: 0 }}>Im Echtbetrieb: Anmeldung über Google mit zweitem Faktor, Sitzung 12 Stunden, nur freigegebene Konten.</p>
+          </>
+        ) : (
+          <>
+            <Field label="Bestätigungscode aus der Authenticator-App" hint="Im Prototyp geht jeder sechsstellige Code."><Input value={code} onChange={setCode} placeholder="123456" maxLength={6} autoFocus onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && onLogin()} /></Field>
+            <Btn p disabled={code.length !== 6} onClick={onLogin}>Anmelden</Btn>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Suche() {
+  const { s, go } = useStore();
+  const [q, setQ] = useState('');
+  const res = useMemo(() => {
+    const t = q.trim().toLowerCase(); if (t.length < 2) return [];
+    const r = [];
+    s.contacts.forEach((c) => (c.name + ' ' + c.mails.join(' ') + ' ' + c.phones.join(' ')).toLowerCase().includes(t) && r.push(['kontakte', c.id, '☺ ' + c.name, c.typ]));
+    s.objects.forEach((o) => (o.id + ' ' + o.titel + ' ' + o.ort).toLowerCase().includes(t) && r.push(['objekte', o.id, '⌂ ' + o.id + ' ' + o.titel, o.ort]));
+    s.tasks.forEach((x) => x.titel.toLowerCase().includes(t) && r.push(['aufgaben', x.id, '✓ ' + x.titel, x.erledigt ? 'erledigt' : 'offen']));
+    s.files.forEach((f) => !f.papierkorb && f.name.toLowerCase().includes(t) && r.push(['dateien', f.id, '▤ ' + f.name, f.typ]));
+    s.threads.forEach((th) => th.nachrichten.some((n) => n.text.toLowerCase().includes(t)) && r.push(['kommunikation', th.id, '✉ Nachricht', (s.contacts.find((c) => c.id === th.contactId)?.name || th.nummer)]));
+    return r.slice(0, 12);
+  }, [q, s]);
+  return (
+    <div className="search">
+      <span className="ico">⌕</span>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen: Kontakt, Objekt, Aufgabe, Datei, Nachricht" aria-label="Suche" />
+      {res.length > 0 && <div className="sres">{res.map((r, i) => <div key={i} onClick={() => { go(r[0], r[1]); setQ(''); }}><b>{r[2]}</b> <span className="small muted">{r[3]}</span></div>)}</div>}
+    </div>
+  );
+}
+
+function Assistentin() {
+  const { s, upd, go, toast } = useStore();
+  const [auf, setAuf] = useState(false);
+  const [text, setText] = useState('');
+  const [hoert, setHoert] = useState(false);
+  const rec = useRef(null);
+  const ende = useRef(null);
+  useEffect(() => { ende.current?.scrollIntoView({ block: 'end' }); }, [s.chat, auf]);
+  const senden = (t = text) => {
+    if (!t.trim()) return;
+    const r = verstehe(t, s);
+    upd((n) => { n.chat.push({ from: 'me', text: t }); if (r.aendern) r.aendern(n); n.chat.push({ from: 'bot', text: r.antwort, link: r.link }); if (r.aendern) n.aktivitaeten.unshift({ t: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), text: 'Assistentin: ' + r.antwort.split('\n')[0] }); });
+    setText('');
+  };
+  const mikro = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Spracheingabe kann dieser Browser nicht. In Chrome und Safari geht es.'); return; }
+    if (hoert) { rec.current?.stop(); return; }
+    const r = new SR(); r.lang = 'de-DE'; r.interimResults = true;
+    r.onresult = (e) => { const t = [...e.results].map((x) => x[0].transcript).join(''); setText(t); if (e.results[e.results.length - 1].isFinal) { setHoert(false); senden(t); } };
+    r.onend = () => setHoert(false); r.onerror = () => { setHoert(false); toast('Mikrofon nicht verfügbar'); };
+    rec.current = r; r.start(); setHoert(true);
+  };
+  return (
+    <>
+      {auf && (
+        <div className="assist" role="dialog" aria-label="Assistentin">
+          <div className="ah"><div className="av" style={{ background: '#1F6F77', color: '#fff' }}>A</div><div className="grow"><b>Assistentin</b><div className="tiny muted">legt Aufgaben, Termine und Notizen an · Demo ohne WhatsApp-Nummer</div></div><Btn ghost sm onClick={() => setAuf(false)}>✕</Btn></div>
+          <div className="ab">
+            {s.chat.map((m, i) => (
+              <div key={i} className={'bub ' + (m.from === 'me' ? 'me' : 'bot')}>{m.text}{m.link && <div><button className="btn sm" style={{ marginTop: 6 }} onClick={() => go(...m.link)}>Öffnen</button></div>}</div>
+            ))}
+            <div ref={ende} />
+          </div>
+          <div className="row wrap" style={{ padding: '0 10px', gap: 4 }}>
+            {['Was steht heute an?', 'Aufgabe: Grundbuchauszug NI-1047 anfordern bis Freitag', 'Termin morgen 11 Uhr Besichtigung NI-1042 mit Brandt'].map((v) => <button key={v} className="btn sm" onClick={() => senden(v)}>{v.length > 30 ? v.slice(0, 28) + '…' : v}</button>)}
+          </div>
+          <div className="af">
+            <button className={'btn mic' + (hoert ? ' on' : '')} onClick={mikro} aria-label="Spracheingabe">🎙</button>
+            <input className="in" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && senden()} placeholder={hoert ? 'Ich höre zu …' : 'Nachricht an die Assistentin'} />
+            <Btn p onClick={() => senden()}>Senden</Btn>
+          </div>
+        </div>
+      )}
+      <button className="fab" onClick={() => setAuf(!auf)} aria-label="Assistentin öffnen">{auf ? '✕' : '✦'}</button>
+    </>
+  );
+}
+
+export default function App() {
+  const { s, route, go, reset } = useStore();
+  const [drin, setDrin] = useState(() => { try { return sessionStorage.getItem('nordic-login') === '1'; } catch { return false; } });
+  if (!drin) return <Login onLogin={() => { try { sessionStorage.setItem('nordic-login', '1'); } catch { /* ohne Speicher */ } setDrin(true); }} />;
+  const eintrag = NAV.find((n) => n[0] === route.page) || NAV[1];
+  const Seite = eintrag[3];
+  const zaehler = { aufgaben: s.tasks.filter((t) => !t.erledigt && t.faellig <= heute()).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
+  return (
+    <div className="shell">
+      <aside className="side">
+        <div className="brand"><div className="logo">N</div><div><b>NORDIC</b><span>Maklerportal</span></div></div>
+        {NAV.map((n) => n.length === 1 ? <div key={n[0]} className="navsec">{n[0]}</div> : (
+          <button key={n[0]} className={'nav' + (eintrag[0] === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>
+        ))}
+        <div className="foot">
+          <div>Nele · Nordic Immobilien</div>
+          <div className="col" style={{ marginTop: 8, gap: 6 }}>
+            <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={reset}>Musterdaten zurücksetzen</button>
+            <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={() => { try { sessionStorage.removeItem('nordic-login'); } catch { /* ohne Speicher */ } setDrin(false); }}>Abmelden</button>
+          </div>
+        </div>
+      </aside>
+      <main className="main">
+        <div className="top"><Suche /><span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
+        <Seite key={eintrag[0]} />
+      </main>
+      <Assistentin />
+    </div>
+  );
+}

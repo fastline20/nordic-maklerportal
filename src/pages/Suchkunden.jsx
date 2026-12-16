@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import { useStore, kontakt, objekt, uid, jetzt } from '../store.jsx';
+import { Btn, Field, Input, Modal, Seg, Tag, PageHead, Check, eur } from '../ui.jsx';
+import { passung, treffer } from '../lib/match.js';
+
+const ARTEN = ['Einfamilienhaus', 'Doppelhaushälfte', 'Reihenendhaus', 'Reihenmittelhaus', 'Etagenwohnung', 'Grundstück'];
+const ORTE = ['Kiel', 'Eckernförde', 'Rendsburg', 'Gettorf'];
+
+export default function Suchkunden() {
+  const { s, upd, go, route, toast, log } = useStore();
+  const [ansicht, setAnsicht] = useState(objekt(s, route.id) ? 'objekt' : 'kunden');
+  const [edit, setEdit] = useState(null);
+  const objId = objekt(s, route.id) ? route.id : 'NI-1042';
+  const o = objekt(s, objId);
+  const senden = (c, ob) => {
+    upd((n) => { let th = n.threads.find((t) => t.contactId === c.id); if (!th) { th = { id: uid('th'), contactId: c.id, ordner: 'Posteingang', ungelesen: false, objektId: ob.id, nachrichten: [] }; n.threads.unshift(th); } th.nachrichten.push({ id: uid('n'), kanal: 'Mail', dir: 'out', zeit: jetzt(), text: `Angebot: ${ob.titel} in ${ob.ort}, ${ob.wf} m², ${ob.zimmer} Zimmer, ${ob.preis.toLocaleString('de-DE')} €. Exposé mit Widerrufsbelehrung im Anhang.` }); (n.angebote ||= []).push(c.id + ':' + ob.id); });
+    log(`Angebot ${ob.id} an ${c.name} (simuliert)`, ['suchkunden', ob.id]); toast(`Angebot an ${c.name} gesendet (simuliert)`);
+  };
+  const angeboten = (cid, oid) => (s.angebote || []).includes(cid + ':' + oid);
+  return (
+    <div className="page">
+      <PageHead title="Suchkunden" sub="Suchprofile mit Abgleich gegen alle Objekte. Jeder Treffer zeigt, warum er passt.">
+        <Seg value={ansicht} onChange={setAnsicht} options={[['kunden', 'Nach Suchkunde'], ['objekt', 'Nach Objekt']]} />
+        <Btn p onClick={() => setEdit({ id: '', contactId: s.contacts.find((c) => c.typ === 'Suchkunde')?.id, arten: ['Einfamilienhaus'], orte: ['Kiel'], preisMax: 450000, wfMin: 100, zimmerMin: 4, aktiv: true })}>+ Suchprofil</Btn>
+      </PageHead>
+      {ansicht === 'kunden' ? (
+        <div className="col">
+          {s.suchprofile.map((p) => { const c = kontakt(s, p.contactId); const t = treffer(s, p); return (
+            <div key={p.id} className="card">
+              <div className="row sp wrap"><div><b style={{ cursor: 'pointer' }} onClick={() => go('kontakte', c?.id)}>{c?.name}</b> <span className="small muted">{p.arten.join(', ')} · {p.orte.join(', ')} · bis {eur(p.preisMax)} · ab {p.wfMin} m² · ab {p.zimmerMin} Zi.</span></div>
+                <div className="row"><Check checked={p.aktiv} onChange={(v) => upd((n) => { n.suchprofile.find((x) => x.id === p.id).aktiv = v; })}>aktiv</Check><Btn sm onClick={() => setEdit(p)}>Bearbeiten</Btn></div></div>
+              <div className="col" style={{ marginTop: 8, gap: 6 }}>
+                {t.map(({ o: ob, p: pa }) => (
+                  <div key={ob.id} className="row wrap" style={{ borderTop: '1px solid var(--line)', paddingTop: 6 }}>
+                    <b style={{ width: 44 }} className="mono">{pa.punkte}%</b>
+                    <div className="grow"><span style={{ cursor: 'pointer' }} onClick={() => go('objekte', ob.id)}><b>{ob.id}</b> {ob.titel}, {ob.ort}, {eur(ob.preis)}</span>
+                      <div className="row wrap" style={{ gap: 4 }}>{pa.gruende.map(([g, ok]) => <Tag key={g} c={ok ? 'gruen' : ok === null ? 'gelb' : 'rot'}>{g}</Tag>)}</div></div>
+                    {angeboten(c.id, ob.id) ? <Tag c="grau">angeboten</Tag> : <Btn sm disabled={!p.aktiv} onClick={() => senden(c, ob)}>Angebot senden</Btn>}
+                  </div>
+                ))}
+                {!t.length && <div className="small muted">Kein passendes Objekt. Neue Objekte werden automatisch abgeglichen.</div>}
+              </div>
+            </div>); })}
+        </div>
+      ) : (
+        <div className="card col">
+          <div className="row wrap">{s.objects.filter((x) => x.preis).map((x) => <Btn key={x.id} sm p={x.id === objId} onClick={() => go('suchkunden', x.id)}>{x.id} {x.ort}</Btn>)}</div>
+          {o && <>
+            <h2>{o.titel}, {o.ort} · {eur(o.preis)}</h2>
+            <table className="t"><thead><tr><th>Suchkunde</th><th>Passung</th><th>Gründe</th><th></th></tr></thead><tbody>
+              {s.suchprofile.map((p) => ({ p, c: kontakt(s, p.contactId), pa: passung(p, o) })).filter((x) => x.pa).sort((a, b) => b.pa.punkte - a.pa.punkte).map(({ p, c, pa }) => (
+                <tr key={p.id}><td>{c?.name}</td><td><div className="progress" style={{ width: 90 }}><div style={{ width: pa.punkte + '%' }} /></div><span className="small">{pa.punkte} %</span></td><td>{pa.gruende.map(([g, ok]) => <Tag key={g} c={ok ? 'gruen' : ok === null ? 'gelb' : 'rot'}>{g}</Tag>)}</td>
+                  <td>{angeboten(c.id, o.id) ? <Tag c="grau">angeboten</Tag> : <Btn sm disabled={pa.punkte < 40 || !p.aktiv} onClick={() => senden(c, o)}>Angebot senden</Btn>}</td></tr>
+              ))}
+            </tbody></table>
+            <Btn onClick={() => { const list = s.suchprofile.filter((p) => p.aktiv && passung(p, o)?.punkte >= 60 && !angeboten(p.contactId, o.id)); list.forEach((p) => senden(kontakt(s, p.contactId), o)); if (!list.length) toast('Keine weiteren passenden Suchkunden'); }}>Allen ab 60 % anbieten</Btn>
+          </>}
+        </div>
+      )}
+      {edit && <ProfilForm p={edit} onClose={() => setEdit(null)} />}
+    </div>
+  );
+}
+
+function ProfilForm({ p, onClose }) {
+  const { s, upd, toast } = useStore();
+  const [f, setF] = useState(structuredClone(p));
+  const tog = (k, v) => setF((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
+  const ok = () => { upd((n) => { if (f.id) Object.assign(n.suchprofile.find((x) => x.id === f.id), f); else n.suchprofile.push({ ...f, id: uid('s') }); }); toast('Suchprofil gespeichert; Abgleich läuft'); onClose(); };
+  return (
+    <Modal title="Suchprofil" onClose={onClose} footer={<>{f.id && <Btn danger ghost onClick={() => { upd((n) => { n.suchprofile = n.suchprofile.filter((x) => x.id !== f.id); }); onClose(); }}>Löschen</Btn>}<span className="grow" /><Btn onClick={onClose}>Abbrechen</Btn><Btn p onClick={ok}>Speichern</Btn></>}>
+      <Field label="Kontakt"><select className="in" value={f.contactId} onChange={(e) => setF({ ...f, contactId: e.target.value })}>{s.contacts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <Field label="Objektarten"><div className="row wrap">{ARTEN.map((a) => <Check key={a} checked={f.arten.includes(a)} onChange={() => tog('arten', a)}>{a}</Check>)}</div></Field>
+      <Field label="Orte"><div className="row wrap">{ORTE.map((a) => <Check key={a} checked={f.orte.includes(a)} onChange={() => tog('orte', a)}>{a}</Check>)}</div></Field>
+      <div className="g3"><Field label="Preis bis €"><Input type="number" value={f.preisMax} onChange={(v) => setF({ ...f, preisMax: v })} /></Field><Field label="Wohnfläche ab m²"><Input type="number" value={f.wfMin} onChange={(v) => setF({ ...f, wfMin: v })} /></Field><Field label="Zimmer ab"><Input type="number" value={f.zimmerMin} onChange={(v) => setF({ ...f, zimmerMin: v })} /></Field></div>
+    </Modal>
+  );
+}
