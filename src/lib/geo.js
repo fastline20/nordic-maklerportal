@@ -68,16 +68,19 @@ export async function infrastruktur(punkt, radius = 1500, { signal } = {}) {
   const cache = cacheLesen();
   const alt = cache[key];
   if (alt && Date.now() - alt.t < 1000 * 60 * 60 * 24 * 14) return { ...alt.d, ausCache: true };
-  const daten = encodeURIComponent(overpassQuery(punkt.lat, punkt.lng, radius));
-  const server = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
   let json = null, fehler = null;
-  for (const url of server) {
+  // Zuerst über den eigenen Zwischenspeicher auf Vercel (api/poi.js), dann direkt bei den Overpass-Servern.
+  const wege = [`/api/poi?lat=${punkt.lat.toFixed(4)}&lng=${punkt.lng.toFixed(4)}&r=${radius}`];
+  const daten = encodeURIComponent(overpassQuery(punkt.lat, punkt.lng, radius));
+  for (const url of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) wege.push(`${url}?data=${daten}`);
+  for (const url of wege) {
     try {
-      const res = await fetch(`${url}?data=${daten}`, { signal });
+      const res = await fetch(url, { signal });
       const text = await res.text();
-      if (!res.ok || text.trimStart().startsWith('<')) {
-        const hinweis = (text.match(/<p[^>]*>(?:<strong[^>]*>)?([^<]{4,200})/) || [])[1];
-        throw new Error(`${new URL(url).host}: ${res.status}${hinweis ? ' ' + hinweis.trim() : ''}`);
+      if (!res.ok || !text.trimStart().startsWith('{')) {
+        let hinweis = '';
+        try { hinweis = JSON.parse(text).fehler || ''; } catch { /* keine JSON-Antwort */ }
+        throw new Error(hinweis || `${url.startsWith('/') ? 'Zwischenspeicher' : new URL(url).host}: ${res.status}`);
       }
       json = JSON.parse(text);
       break;

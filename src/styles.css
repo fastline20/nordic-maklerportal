@@ -261,3 +261,4 @@ h3.sub { margin: 16px 0 4px; font-size: 13px; color: var(--petrol-dd); }
 .wgrid > *, .g2 > *, .g3 > * { min-width: 0; }
 .mono { white-space: nowrap; }
 .main > .page > div[style*="grid-template-columns"] > * { min-width: 0; }
+.linkbtn { background: none; border: 0; padding: 0; margin-left: 6px; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

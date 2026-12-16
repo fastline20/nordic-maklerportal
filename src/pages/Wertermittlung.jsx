@@ -345,6 +345,7 @@ function Eingaben({ id, o, set, updO, m, r }) {
 
 function useInfrastruktur(punkt) {
   const [st, setSt] = useState({ laedt: true, pois: [], fehler: null, quelle: '', stand: '' });
+  const [versuch, setVersuch] = useState(0);
   useEffect(() => {
     const ctl = new AbortController();
     setSt((x) => ({ ...x, laedt: true, fehler: null }));
@@ -352,8 +353,8 @@ function useInfrastruktur(punkt) {
       .then((d) => setSt({ laedt: false, pois: d.pois, fehler: null, quelle: d.quelle, stand: d.stand }))
       .catch((e) => { if (e.name !== 'AbortError') setSt({ laedt: false, pois: [], fehler: e.message, quelle: '', stand: '' }); });
     return () => ctl.abort();
-  }, [punkt.lat, punkt.lng]);
-  return st;
+  }, [punkt.lat, punkt.lng, versuch]);
+  return { ...st, nochmal: () => setVersuch((v) => v + 1) };
 }
 
 function KarteTab({ o, comps, radius, setRadius, upd, r }) {
@@ -415,7 +416,7 @@ function KarteTab({ o, comps, radius, setRadius, upd, r }) {
         <div className="card">
           <div className="cardhead"><h2>Infrastruktur</h2>{!infra.laedt && !infra.fehler && <span className="lagenote" title="Orientierung aus Entfernungen, kein amtlicher Wert">Lagepunkte {lage.punkte}/100</span>}</div>
           {infra.laedt && <p className="muted small">Lade Schulen, Kitas, Einkauf, Haltestellen und Ärzte im Umkreis von 1,5 km …</p>}
-          {infra.fehler && <p className="small">Die Daten von OpenStreetMap sind gerade nicht erreichbar ({infra.fehler}). Später erneut öffnen.</p>}
+          {infra.fehler && <><p className="small">Die öffentlichen OpenStreetMap-Server sind gerade ausgelastet ({infra.fehler}).</p><button className="btn" onClick={infra.nochmal}>Erneut laden</button></>}
           {!infra.laedt && !infra.fehler && jeArt.map((a) => (
             <div key={a.key} className="kv">
               <span><span className="poi sm">{a.sym}</span> {a.label}</span>

@@ -53,8 +53,8 @@ export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEin
     const k = KARTEN[basis];
     let fehler = 0;
     const t = L.tileLayer(k.url, { maxZoom: k.maxZoom, attribution: k.attribution, crossOrigin: true });
-    t.on('tileerror', () => { fehler += 1; if (fehler > 6) setKachelFehler(true); });
-    t.on('tileload', () => setKachelFehler(false));
+    t.on('tileerror', () => { fehler += 1; if (fehler === 6) { if (basis !== 'osm') { setKachelFehler(KARTEN[basis].label); setBasis('osm'); } else setKachelFehler('OpenStreetMap'); } });
+    
     t.addTo(m); t.bringToBack();
     ebenen.current.basis = t;
   }, [basis]);
@@ -128,7 +128,7 @@ export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEin
       <div className="mapbase noprint">
         {Object.entries(KARTEN).map(([k, v]) => <button key={k} className={basis === k ? 'on' : ''} onClick={() => setBasis(k)}>{v.label}</button>)}
       </div>
-      {kachelFehler && <div className="mapwarn">Kartenkacheln laden hier nicht. Im Testserver erscheinen sie; in der Vorschau sperrt der Browser externe Bilder.</div>}
+      {kachelFehler && <div className="mapwarn">{kachelFehler === 'OpenStreetMap' && basis === 'osm' ? 'Die Kartendienste antworten gerade nicht. Später erneut öffnen.' : `${kachelFehler} antwortet gerade nicht, deshalb OpenStreetMap.`} <button className="linkbtn" onClick={() => setKachelFehler(false)}>ausblenden</button></div>}
     </div>
   );
 }
