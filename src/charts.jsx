@@ -93,9 +93,9 @@ export function Histogramm({ werte, marker, einheit = '€/m²', bins = 10, labe
 
 // Tornado: [{label, minus, plus}]
 export function Tornado({ zeilen }) {
-  const W = 560, rowH = 30, L = 170, H = zeilen.length * rowH + 30;
+  const W = 720, rowH = 34, L = 200, H = zeilen.length * rowH + 30;
   const max = Math.max(...zeilen.map((z) => Math.max(Math.abs(z.minus), Math.abs(z.plus))), 1);
-  const mid = L + (W - L - 10) / 2; const half = (W - L - 10) / 2 - 40;
+  const mid = L + (W - L - 10) / 2; const half = (W - L - 10) / 2 - 86;
   const x = (v) => mid + (v / max) * half;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Sensitivität">
@@ -105,11 +105,11 @@ export function Tornado({ zeilen }) {
         return (
           <g key={z.label}>
             <title>{`${z.label}: −10 % → ${eur(z.minus)}, +10 % → ${eur(z.plus)}`}</title>
-            <text x={L - 8} y={yy + 15} fontSize="11.5" textAnchor="end" fill={TXT}>{z.label}</text>
+            <text x={L - 10} y={yy + 17} fontSize="12.5" textAnchor="end" fill={INK}>{z.label}</text>
             {lo < 0 && <rect x={x(lo)} y={yy + 3} width={mid - x(lo) - 1} height={rowH - 10} rx="3" fill={NEG} />}
             {hi > 0 && <rect x={mid + 1} y={yy + 3} width={x(hi) - mid - 1} height={rowH - 10} rx="3" fill={POS} />}
-            <text x={x(lo) - 4} y={yy + 15} fontSize="10.5" textAnchor="end" fill={TXT}>{lo < 0 ? '−' + num(Math.abs(lo) / 1000) + ' T' : ''}</text>
-            <text x={x(hi) + 4} y={yy + 15} fontSize="10.5" fill={TXT}>{hi > 0 ? '+' + num(hi / 1000) + ' T' : ''}</text>
+            <text x={x(lo) - 6} y={yy + 17} fontSize="12" textAnchor="end" fill={TXT}>{lo < 0 ? '− ' + eur(Math.abs(lo)) : ''}</text>
+            <text x={x(hi) + 6} y={yy + 17} fontSize="12" fill={TXT}>{hi > 0 ? '+ ' + eur(hi) : ''}</text>
           </g>
         );
       })}
@@ -137,6 +137,80 @@ export function Linie({ punkte, einheit = '', hoehe = 180, markX }) {
       {hov != null && <g><line x1={x(punkte[hov][0])} x2={x(punkte[hov][0])} y1={T} y2={H - B} stroke={TXT} /><circle cx={x(punkte[hov][0])} cy={y(punkte[hov][1])} r="5" fill={POS} stroke="#fff" strokeWidth="2" />
         <text x={Math.min(W - 70, x(punkte[hov][0]) + 6)} y={T + 10} fontSize="11" fill={INK}>{punkte[hov][0]}: {num(punkte[hov][1], 1)}{einheit}</text></g>}
     </svg>
+  );
+}
+
+// Schöne Achsenteilung für Euro-Beträge
+function tickSchritt(span) {
+  const roh = span / 4;
+  const p = 10 ** Math.floor(Math.log10(roh));
+  for (const f of [1, 2, 2.5, 5, 10]) if (roh <= f * p) return f * p;
+  return 10 * p;
+}
+const pct = (v) => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toLocaleString('de-DE', { maximumFractionDigits: 0 }) + ' %';
+
+// Wertspanne: Verfahren auf einer Euro-Achse, Ergebnis und Spanne. werte: [{label, wert, gewicht}]
+export function Wertspanne({ werte, von, bis, ergebnis }) {
+  const W = 760, L = 178, R = 44, rowH = 40, T = 40, H = T + werte.length * rowH + 34;
+  const alle = [...werte.map((w) => w.wert), von, bis];
+  const step = tickSchritt(Math.max(...alle) - Math.min(...alle));
+  const lo = Math.floor((Math.min(...alle) - step * 0.4) / step) * step, hi = Math.ceil((Math.max(...alle) + step * 0.4) / step) * step;
+  const x = (v) => L + ((v - lo) / (hi - lo)) * (W - L - R);
+  const ticks = []; for (let v = lo; v <= hi + 1; v += step) ticks.push(v);
+  const yAchse = T + werte.length * rowH + 6;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Verfahren im Vergleich, Marktwert ${eur(ergebnis)}, Spanne ${eur(von)} bis ${eur(bis)}`}>
+      {ticks.map((v) => <line key={v} x1={x(v)} x2={x(v)} y1={T - 6} y2={yAchse} stroke={GRID} />)}
+      <rect x={x(von)} y={T - 6} width={x(bis) - x(von)} height={yAchse - T + 6} fill="#DDEFF0" rx="4" />
+      <line x1={x(ergebnis)} x2={x(ergebnis)} y1={T - 10} y2={yAchse} stroke={INK} strokeWidth="2.5" />
+      <text x={x(ergebnis)} y={T - 16} fontSize="12" textAnchor="middle" fill={INK} fontWeight="600">Marktwert {eur(ergebnis)}</text>
+      <text x={x(von) + 4} y={yAchse - 6} fontSize="10.5" fill="#14555C">Spanne</text>
+      {werte.map((w, i) => {
+        const yy = T + i * rowH + rowH / 2; const abw = w.wert / ergebnis - 1; const rechts = x(w.wert) < W - 190;
+        return (
+          <g key={w.label}>
+            <title>{`${w.label}: ${eur(w.wert)}, Gewicht ${w.gewicht} %, ${pct(abw)} zum Marktwert`}</title>
+            <text x={10} y={yy - 2} fontSize="13" fill={INK} fontWeight="500">{w.label}</text>
+            <text x={10} y={yy + 14} fontSize="11" fill={TXT}>Gewicht {w.gewicht} %</text>
+            <line x1={L} x2={W - R} y1={yy} y2={yy} stroke={GRID} strokeDasharray="2 4" />
+            <circle cx={x(w.wert)} cy={yy} r={w.gewicht ? 8 : 6} fill={w.gewicht ? POS : '#fff'} stroke={w.gewicht ? '#fff' : POS} strokeWidth="2.5" />
+            <text x={rechts ? x(w.wert) + 14 : x(w.wert) - 14} y={yy + 4} fontSize="12.5" textAnchor={rechts ? 'start' : 'end'} fill={INK} fontWeight="600" stroke="#fff" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">{eur(w.wert)} <tspan fill={TXT} fontWeight="400" fontSize="11">{pct(abw)}</tspan></text>
+          </g>
+        );
+      })}
+      <line x1={L} x2={W - R} y1={yAchse} y2={yAchse} stroke={TXT} />
+      {ticks.map((v) => <text key={v} x={x(v)} y={yAchse + 16} fontSize="11" textAnchor="middle" fill={TXT}>{num(v / 1000)} Tsd. €</text>)}
+    </svg>
+  );
+}
+
+// Wertbrücke: waagerechter Wasserfall mit voller Beschriftung. teile: [{label, wert, summe?, hinweis?}]
+export function Bruecke({ teile }) {
+  const [tip, setTip] = useState(null);
+  const W = 760, L = 260, R = 120, rowH = 34, H = teile.length * rowH + 10;
+  let lauf = 0;
+  const zeilen = teile.map((t) => { if (t.summe) { lauf = t.wert; return { ...t, von: 0, bis: t.wert }; } const r = { ...t, von: lauf, bis: lauf + t.wert }; lauf += t.wert; return r; });
+  const max = Math.max(...zeilen.map((z) => Math.max(z.von, z.bis))) * 1.02;
+  const x = (v) => L + (v / max) * (W - L - R);
+  return (
+    <div style={{ position: 'relative' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Wertbrücke">
+        {zeilen.map((z, i) => {
+          const yy = 4 + i * rowH; const a = x(Math.min(z.von, z.bis)), b = x(Math.max(z.von, z.bis));
+          const fill = z.summe ? INK : z.wert >= 0 ? POS : NEG;
+          return (
+            <g key={i} onMouseMove={(e) => { if (!z.hinweis) return; const r = e.currentTarget.ownerSVGElement.getBoundingClientRect(); setTip({ x: e.clientX - r.left, y: e.clientY - r.top, text: z.hinweis }); }} onMouseLeave={() => setTip(null)}>
+              {z.summe && <rect x={0} y={yy - 2} width={W} height={rowH} fill="#F3F6F6" />}
+              <text x={10} y={yy + rowH / 2 + 2} fontSize="12.5" fill={INK} fontWeight={z.summe ? 600 : 400}>{z.label}</text>
+              <rect x={a} y={yy + 7} width={Math.max(2, b - a)} height={rowH - 16} rx="3" fill={fill} />
+              {i < zeilen.length - 1 && <line x1={x(z.bis)} x2={x(z.bis)} y1={yy + rowH - 9} y2={yy + rowH + 7} stroke={TXT} strokeDasharray="2 2" />}
+              <text x={W - 8} y={yy + rowH / 2 + 2} fontSize="12.5" textAnchor="end" fill={z.summe ? INK : z.wert >= 0 ? '#006E7D' : '#9A4A17'} fontWeight={z.summe ? 600 : 500}>{z.summe ? eur(z.wert) : (z.wert >= 0 ? '+ ' : '− ') + eur(Math.abs(z.wert))}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <Tip tip={tip} />
+    </div>
   );
 }
 

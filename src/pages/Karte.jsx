@@ -1,21 +1,40 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { rampe, POS, NEG } from '../charts.jsx';
+import { KARTEN, POI_ARTEN } from '../lib/geo.js';
 
-// Karte mit Heatmap-Raster, Vergleichsobjekten, Radius und Infrastruktur.
-export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEinheit, vergleiche = [], radiusKm, infra = [], onKlick, onVergleich, objektLabel, hoehe = 460 }) {
+const SYM = Object.fromEntries(POI_ARTEN.map((a) => [a.key, a]));
+const fmt = (v) => Math.round(v).toLocaleString('de-DE');
+
+// Karte mit Hintergrund nach Wahl, Heatmap-Raster, Vergleichsobjekten, Radius und echter Infrastruktur.
+export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEinheit, rasterQuelle = '', vergleiche = [], radiusKm, pois = [], onKlick, onVergleich, objektLabel, hoehe = 480, basisStart = 'grau' }) {
   const el = useRef(null);
   const map = useRef(null);
   const ebenen = useRef({});
+  const letzterRadius = useRef(null);
+  const [basis, setBasis] = useState(basisStart);
+  const [kachelFehler, setKachelFehler] = useState(false);
 
   useEffect(() => {
     if (map.current) return;
-    const m = L.map(el.current, { zoomControl: true, scrollWheelZoom: true }).setView([zentrum.lat, zentrum.lng], 13);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap-Mitwirkende' }).addTo(m);
+    const m = L.map(el.current, { zoomControl: true, scrollWheelZoom: true, attributionControl: true }).setView([zentrum.lat, zentrum.lng], 14);
+    m.attributionControl.setPrefix(false);
     map.current = m;
     return () => { m.remove(); map.current = null; };
   }, []);
+
+  useEffect(() => {
+    const m = map.current; if (!m) return;
+    if (ebenen.current.basis) m.removeLayer(ebenen.current.basis);
+    const k = KARTEN[basis];
+    let fehler = 0;
+    const t = L.tileLayer(k.url, { maxZoom: k.maxZoom, attribution: k.attribution, crossOrigin: true });
+    t.on('tileerror', () => { fehler += 1; if (fehler > 6) setKachelFehler(true); });
+    t.on('tileload', () => setKachelFehler(false));
+    t.addTo(m); t.bringToBack();
+    ebenen.current.basis = t;
+  }, [basis]);
 
   useEffect(() => { map.current?.setView([zentrum.lat, zentrum.lng], map.current.getZoom()); }, [zentrum.lat, zentrum.lng]);
 
@@ -27,36 +46,54 @@ export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEin
       const g = L.layerGroup();
       for (const z of raster) {
         const t = (z.v - rasterMin) / (rasterMax - rasterMin || 1);
-        L.rectangle([[z.lat, z.lng], [z.lat + z.dlat, z.lng + z.dlng]], { stroke: false, fillColor: rampe(t), fillOpacity: 0.55, interactive: true })
-          .bindTooltip(`${z.v.toLocaleString('de-DE')} ${rasterEinheit} (Muster)`, { sticky: true }).addTo(g);
+        L.rectangle([[z.lat, z.lng], [z.lat + z.dlat, z.lng + z.dlng]], { stroke: false, fillColor: rampe(0.08 + t * 0.92), fillOpacity: 0.5, interactive: true })
+          .bindTooltip(`<b>${fmt(z.v)} ${rasterEinheit}</b>${rasterQuelle ? `<br><span style="color:#6B6B66">${rasterQuelle}</span>` : ''}`, { sticky: true }).addTo(g);
       }
       g.addTo(m); e.raster = g;
     }
-    if (radiusKm) e.radius = L.circle([zentrum.lat, zentrum.lng], { radius: radiusKm * 1000, color: '#1D1D1B', weight: 1.5, dashArray: '5 5', fill: false, interactive: false }).addTo(m);
+    if (radiusKm) {
+      e.radius = L.circle([zentrum.lat, zentrum.lng], { radius: radiusKm * 1000, color: '#1D1D1B', weight: 1.5, dashArray: '6 6', fill: false, interactive: false }).addTo(m);
+      if (letzterRadius.current !== radiusKm) { m.fitBounds(e.radius.getBounds(), { padding: [12, 12] }); letzterRadius.current = radiusKm; }
+    }
+    if (pois.length) {
+      const g = L.layerGroup();
+      for (const p of pois) {
+        const a = SYM[p.art];
+        L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="poi">${a?.sym || '•'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
+          .bindTooltip(`<b>${p.name}</b><br>${a?.label || ''} · ${fmt(p.m)} m Luftlinie`).addTo(g);
+      }
+      g.addTo(m); e.infra = g;
+    }
     if (vergleiche.length) {
       const g = L.layerGroup();
       for (const c of vergleiche) {
         const drin = c.aktiv !== false && !c.ausserhalb;
-        L.circleMarker([c.lat, c.lng], { radius: 8, color: '#fff', weight: 2, fillColor: drin ? POS : '#8A9A9C', fillOpacity: drin ? 1 : 0.7 })
-          .bindTooltip(`<b>${c.titel}</b><br>${c.preis.toLocaleString('de-DE')} € · ${c.wohnflaeche} m² · Bj. ${c.baujahr}<br>${Math.round(c.preis / c.wohnflaeche).toLocaleString('de-DE')} €/m² · ${c.jahr}<br><i>${drin ? 'im Mittel' : c.ausserhalb ? 'außerhalb Radius' : 'ausgeschlossen'} · Klick schaltet um</i>`)
-          .on('click', () => onVergleich?.(c.id)).addTo(g);
+        L.circleMarker([c.lat, c.lng], { radius: 9, color: '#fff', weight: 2.5, fillColor: drin ? POS : '#8A9A9C', fillOpacity: drin ? 1 : 0.75 })
+          .bindTooltip(`<b>${c.titel}</b><br>${fmt(c.preis)} € · ${c.wohnflaeche} m² · Bj. ${c.baujahr}<br>${fmt(c.preis / c.wohnflaeche)} €/m² · verkauft ${c.jahr}<br><span style="color:#6B6B66">${drin ? 'fließt ins Mittel' : c.ausserhalb ? 'außerhalb des Radius' : 'ausgeschlossen'} · Klick schaltet um</span>`)
+          .on('click', (ev) => { L.DomEvent.stopPropagation(ev); onVergleich?.(c.id); }).addTo(g);
       }
       g.addTo(m); e.vgl = g;
     }
-    if (infra.length) {
-      const g = L.layerGroup();
-      const sym = { Schule: 'S', Kita: 'K', Einkauf: 'E', Bahnhof: 'B', Arzt: 'A' };
-      for (const p of infra) L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div style="width:22px;height:22px;border-radius:6px;background:#1D1D1B;color:#fff;font:600 11px Poppins;display:grid;place-items:center">${sym[p.typ] || '•'}</div>`, iconSize: [22, 22] }) }).bindTooltip(`${p.typ}: ${p.name}`).addTo(g);
-      g.addTo(m); e.infra = g;
-    }
-    e.objekt = L.marker([zentrum.lat, zentrum.lng], { icon: L.divIcon({ className: '', html: `<div style="width:18px;height:18px;border-radius:50%;background:${NEG};border:3px solid #fff;box-shadow:0 0 0 2px #1D1D1B"></div>`, iconSize: [18, 18] }), zIndexOffset: 1000 }).bindTooltip(objektLabel || 'Bewertungsobjekt').addTo(m);
-  }, [raster, rasterMin, rasterMax, vergleiche, radiusKm, infra, zentrum.lat, zentrum.lng]);
+    e.objekt = L.marker([zentrum.lat, zentrum.lng], { icon: L.divIcon({ className: '', html: `<div class="objpin" style="background:${NEG}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] }), zIndexOffset: 1000 }).bindTooltip(`<b>${objektLabel || 'Bewertungsobjekt'}</b>`).addTo(m);
+  }, [raster, rasterMin, rasterMax, vergleiche, radiusKm, pois, zentrum.lat, zentrum.lng]);
 
   useEffect(() => {
     const m = map.current; if (!m || !onKlick) return;
-    const f = (ev) => { const html = onKlick(ev.latlng.lat, ev.latlng.lng); if (html) L.popup().setLatLng(ev.latlng).setContent(html).openOn(m); };
+    const f = async (ev) => {
+      const p = L.popup({ maxWidth: 280 }).setLatLng(ev.latlng).setContent('<span style="color:#6B6B66">Lage wird geprüft …</span>').openOn(m);
+      const html = await onKlick(ev.latlng.lat, ev.latlng.lng);
+      if (html) p.setContent(html); else m.closePopup(p);
+    };
     m.on('click', f); return () => m.off('click', f);
   }, [onKlick]);
 
-  return <div ref={el} className="map" style={{ height: hoehe }} />;
+  return (
+    <div className="mapwrap" style={{ height: hoehe }}>
+      <div ref={el} className="map" style={{ height: '100%' }} />
+      <div className="mapbase noprint">
+        {Object.entries(KARTEN).map(([k, v]) => <button key={k} className={basis === k ? 'on' : ''} onClick={() => setBasis(k)}>{v.label}</button>)}
+      </div>
+      {kachelFehler && <div className="mapwarn">Kartenkacheln laden hier nicht. Im Testserver erscheinen sie; in der Vorschau sperrt der Browser externe Bilder.</div>}
+    </div>
+  );
 }

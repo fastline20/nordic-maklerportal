@@ -1,11 +1,13 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useStore, uid, jetzt } from '../store.jsx';
-import { Btn, Field, Input, Select, Area, Check, Modal, Tabs, Seg, Tag, PageHead, eur, num } from '../ui.jsx';
+import { Btn, Field, Input, Select, Area, Check, Modal, Tabs, Seg, Tag, eur, num } from '../ui.jsx';
 import { bewerten, sensitivitaet, residualwert, NHK, GEBAEUDETEILE, MODERNISIERUNG, modGrad, QUELLEN, restnutzungsdauer } from '../lib/wert.js';
-import { brwRaster, preisRaster, INFRA } from '../lib/markt.js';
-import { Wasserfall, Histogramm, Tornado, Linie, Verfahren, rampe } from '../charts.jsx';
+import { brwRaster } from '../lib/markt.js';
+import { Bruecke, Histogramm, Tornado, Linie, Wertspanne, rampe } from '../charts.jsx';
+import { infrastruktur, naechsteJeArt, lagePunkte, gehMinuten, preisflaeche, distanzM, DANORD_BORIS } from '../lib/geo.js';
 import Karte from './Karte.jsx';
 
+const rund = (v) => Math.round(v / 1000) * 1000;
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 65);
 const ART = { Einfamilienhaus: ['efh', '1.01'], Doppelhaushälfte: ['dhh', '2.01'], Reihenendhaus: ['dhh', '2.01'], Reihenmittelhaus: ['rmh', '3.01'] };
 const REGION = (ort) => (ort === 'Eckernförde' ? 'Eckernförde' : ort === 'Rendsburg' ? 'Rendsburg' : ort === 'Gettorf' ? 'Ost' : 'Nord');
@@ -45,7 +47,7 @@ export default function Wertermittlung() {
         const cell = imMusterraster(ob) ? brwRaster().reduce((a, c) => (km(c, ob) < km(a, ob) ? c : a)) : null;
         n.bewertungen[objId] = {
           typ: 'haus', id: objId, titel: ob.titel + ' ' + ob.ort, region, lat: ob.lat, lng: ob.lng, gebaeudeart: ga, nhkTyp: nhk, baujahr: ob.baujahr, wohnflaeche: ob.wf, bgf: Math.round(ob.wf * 1.65), grundstueck: ob.grund,
-          brw: cell ? cell.v : ob.ort === 'Eckernförde' ? 260 : 160, brwQuelle: 'BORIS-SH (Musterwert, bitte prüfen)', brwZuschlag: 0, wohnlage: 'mittel', keller: 'voll', garage: 0,
+          brw: cell ? cell.v : ob.ort === 'Eckernförde' ? 260 : 160, brwQuelle: 'Musterwert, bitte in BORIS-SH (DANord) prüfen', brwZuschlag: 0, wohnlage: 'mittel', keller: 'voll', garage: 0,
           stufen: Object.fromEntries(GEBAEUDETEILE.map(([k]) => [k, 3])), mod: Object.fromEntries(MODERNISIERUNG.map(([k]) => [k, 0])), modPunkte: 0,
           miete: m.mieten[region] || 9.5, mieteQuelle: `Angebotsmieten ${region} 2024 (GMB)`, liegenschaftszins: 2.0, swfLage: 1, swfManuell: '', gewichtung: { vgl: 60, sach: 30, ertrag: 10 }, bog: [],
           stichtag: new Date().toISOString().slice(0, 10), versionen: [], begruendung: ''
@@ -60,11 +62,21 @@ export default function Wertermittlung() {
 
   return (
     <div className="page">
-      <PageHead title="Wertermittlung" sub="Marktwerteinschätzung nach ImmoWertV 2021: Vergleichs-, Sach- und Ertragswert, jeder Schritt mit Quelle. Kein Gutachten nach § 194 BauGB.">
-        <span className="demo">Marktdaten: GMB 2024 Kreis RD-ECK, Rest Musterwerte</span>
-        <Select style={{ width: 300 }} value={id} onChange={(v) => go('wertermittlung', v)} options={ids.map((k) => [k, k + ' · ' + s.bewertungen[k].titel])} />
-        <Btn p onClick={() => setNeu(true)}>+ Neue Bewertung</Btn>
-      </PageHead>
+      <div className="whead">
+        <div className="grow">
+          <div className="eyebrow">Wertermittlung · Marktwerteinschätzung nach ImmoWertV 2021</div>
+          <h1>{o ? o.titel : 'Wertermittlung'}</h1>
+          {o && <div className="chips">
+            <span>{id}</span>
+            {o.typ === 'residual' ? <><span>Baugrundstück</span><span>{num(o.grundstueck)} m² Grund</span><span>GFZ {num(o.gfz, 2)}</span></> : <><span>{{ efh: 'Einfamilienhaus', zfh: 'Zweifamilienhaus', dhh: 'Doppelhaus/REH', rmh: 'Reihenmittelhaus' }[o.gebaeudeart]}</span><span>{num(o.wohnflaeche)} m² Wohnfläche</span><span>{num(o.grundstueck)} m² Grund</span><span>Baujahr {o.baujahr}</span></>}
+            <span>Lagebezirk {o.region}</span>
+          </div>}
+        </div>
+        <div className="row wrap noprint">
+          <Select style={{ width: 280 }} value={id} onChange={(v) => go('wertermittlung', v)} options={ids.map((k) => [k, k + ' · ' + s.bewertungen[k].titel])} aria-label="Bewertung wählen" />
+          <Btn p onClick={() => setNeu(true)}>+ Neue Bewertung</Btn>
+        </div>
+      </div>
       {o?.typ === 'residual' ? <Residual id={id} o={o} /> : o ? <Haus id={id} o={o} /> : <div className="empty">Noch keine Bewertung.</div>}
       {neu && (
         <Modal title="Neue Bewertung" onClose={() => setNeu(false)}>
@@ -88,7 +100,7 @@ function Haus({ id, o }) {
   const { s, upd, toast, log, go } = useStore();
   const m = s.markt;
   const [tab, setTab] = useState('herleitung');
-  const [radius, setRadius] = useState(8);
+  const [radius, setRadius] = useState(5);
   const [verfahren, setVerfahren] = useState('vgl');
   const set = (k) => (v) => upd((n) => { n.bewertungen[id][k] = v; });
   const updO = (fn) => upd((n) => fn(n.bewertungen[id]));
@@ -98,62 +110,88 @@ function Haus({ id, o }) {
   const r = useMemo(() => bewerten(o, imRadius, m), [o, imRadius, m]);
   const sens = useMemo(() => (tab === 'sens' ? sensitivitaet(o, imRadius, m) : []), [tab, o, imRadius, m]);
 
-  const wasserfall = [
-    { label: 'Bodenwert', kurz: 'Boden', wert: r.sach.bw },
-    { label: 'Gebäude (Herstellungskosten nach Alterswertminderung)', kurz: 'Gebäude', wert: r.sach.gebaeude },
-    { label: 'Außenanlagen', kurz: 'Außen', wert: r.sach.aussen + (o.garage || 0) },
-    { label: 'Vorläufiger Sachwert', kurz: 'vorl. SW', wert: r.sach.vor, summe: true },
-    { label: 'Marktanpassung (Sachwertfaktor)', kurz: 'Markt', wert: r.sach.wert - r.sach.vor },
-    { label: 'Gewichtung mit Vergleichs- und Ertragswert', kurz: 'Gewicht.', wert: r.vorlaeufig - r.sach.wert },
-    { label: 'Besondere objektspezifische Merkmale', kurz: 'boG', wert: r.bogSumme },
-    { label: 'Marktwert (gerundet)', kurz: 'Wert', wert: r.verkehrswert, summe: true }
+  const bruecke = [
+    { label: 'Bodenwert', wert: r.sach.bw, hinweis: `${num(o.grundstueck)} m² × ${num(o.brw)} €/m² Bodenrichtwert${o.brwZuschlag ? ` ${o.brwZuschlag > 0 ? '+' : ''}${o.brwZuschlag} % Lage` : ''}` },
+    { label: 'Gebäude nach Alterswertminderung', wert: r.sach.gebaeude, hinweis: 'Normalherstellungskosten 2010 × Baupreisindex, abzüglich Alterswertminderung' },
+    { label: 'Außenanlagen und Garage', wert: r.sach.aussen + (o.garage || 0) },
+    { label: 'Vorläufiger Sachwert', wert: r.sach.vor, summe: true },
+    { label: `Marktanpassung (Sachwertfaktor ${num(r.sach.swf, 2)})`, wert: r.sach.wert - r.sach.vor },
+    { label: 'Sachwert', wert: r.sach.wert, summe: true },
+    { label: `Gewichtung mit Vergleichs- und Ertragswert`, wert: r.vorlaeufig - r.sach.wert, hinweis: `${o.gewichtung.vgl} % Vergleichswert, ${o.gewichtung.sach} % Sachwert, ${o.gewichtung.ertrag} % Ertragswert` },
+    ...(r.bog.length ? [{ label: 'Rechte, Lasten, Mängel', wert: r.bogSumme, hinweis: r.bog.map((b) => b.label).join(', ') }] : []),
+    { label: 'Marktwert (gerundet)', wert: r.verkehrswert, summe: true }
   ];
 
   const speichern = () => { updO((b) => { b.versionen.unshift({ t: jetzt(), wert: r.verkehrswert, von: r.von, bis: r.bis }); }); log(`Wertermittlung ${id} gespeichert: ${eur(r.verkehrswert)}`, ['wertermittlung', id]); toast('Fassung gespeichert'); };
   const insObjekt = () => { upd((n) => { const ob = n.objects.find((x) => x.id === id); if (ob) { ob.wert = { wert: r.verkehrswert, von: r.von, bis: r.bis, datum: jetzt() }; if (!ob.preis) ob.preisVorschlag = Math.round(r.verkehrswert * 1.04 / 1000) * 1000; } }); toast('Wert und Angebotspreis-Vorschlag ins Objekt übernommen', { label: 'Objekt öffnen', fn: () => go('objekte', id) }); };
+  const anzahlVgl = (r.vp.drin || []).length;
+  const verfahrenListe = [
+    { k: 'vgl', label: 'Vergleichswert', wert: rund(r.vglWert), gewicht: o.gewichtung.vgl, basis: anzahlVgl >= 3 ? `Richtwert ${o.region} und ${anzahlVgl} Kaufpreise` : `Richtwert ${o.region}` },
+    { k: 'sach', label: 'Sachwert', wert: rund(r.sach.wert), gewicht: o.gewichtung.sach, basis: `NHK 2010, Sachwertfaktor ${num(r.sach.swf, 2)}` },
+    { k: 'ertrag', label: 'Ertragswert', wert: rund(r.ertrag.wert), gewicht: o.gewichtung.ertrag, basis: `${num(o.miete, 2)} €/m² Miete, ${num(o.liegenschaftszins, 1)} % Zins` }
+  ];
+  const zuVerfahren = (k) => { setVerfahren(k); setTab('herleitung'); setTimeout(() => document.getElementById('verfahren-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
+  const letzte = o.versionen?.[0];
 
   return (
     <div className="wgrid">
       <Eingaben id={id} o={o} set={set} updO={updO} m={m} r={r} />
       <div className="col" style={{ gap: 16 }}>
-        <div className="card">
-          <div className="row sp wrap">
+        <div className="card wres">
+          <div className="wres-top">
             <div>
-              <div className="small muted">Marktwert {o.titel}, Stichtag {new Date(o.stichtag + 'T12:00').toLocaleDateString('de-DE')}</div>
+              <div className="eyebrow">Marktwert zum {new Date(o.stichtag + 'T12:00').toLocaleDateString('de-DE')}</div>
               <div className="wbig">{eur(r.verkehrswert)}</div>
-              <div className="muted">Spanne {eur(r.von)} bis {eur(r.bis)} · {num(r.ppm)} €/m² Wohnfläche</div>
+              <div className="wsub">
+                <span>Spanne <b>{eur(r.von)} – {eur(r.bis)}</b></span>
+                <span><b>{num(r.ppm)} €/m²</b> Wohnfläche</span>
+                {letzte && <span className="muted">Letzte Fassung {eur(letzte.wert)} ({letzte.t})</span>}
+              </div>
+              <div className="datenlage">
+                <Quelle art={anzahlVgl >= 5 ? 'gut' : anzahlVgl >= 3 ? 'mittel' : 'schwach'}>{anzahlVgl} Vergleichspreise im Mittel</Quelle>
+                <Quelle art={r.streuung <= 0.1 ? 'gut' : r.streuung <= 0.2 ? 'mittel' : 'schwach'}>Verfahren liegen {num(r.streuung * 100)} % auseinander</Quelle>
+                <Quelle art="amtlich">Richtwerte und Index: GMB 2024</Quelle>
+                <Quelle art="muster">Vergleichspreise: Musterdaten</Quelle>
+              </div>
             </div>
-            <div className="row wrap noprint">
+            <div className="row wrap noprint" style={{ gap: 8 }}>
               <Btn onClick={speichern}>Fassung speichern</Btn>
               <Btn onClick={insObjekt}>Ins Objekt übernehmen</Btn>
-              <Btn p onClick={() => setTab('bericht')}>Bericht</Btn>
+              <Btn p onClick={() => setTab('bericht')}>Bericht erstellen</Btn>
             </div>
           </div>
-          <Verfahren werte={[{ label: 'Vergleichswert', wert: r.vglWert, gewicht: o.gewichtung.vgl }, { label: 'Sachwert', wert: r.sach.wert, gewicht: o.gewichtung.sach }, { label: 'Ertragswert', wert: r.ertrag.wert, gewicht: o.gewichtung.ertrag }]} von={r.von} bis={r.bis} ergebnis={r.verkehrswert} />
-          {r.hinweise.map((h, i) => <div key={i} className={'note' + (h.stufe === 'warn' ? ' warn' : '')} style={{ marginTop: 6 }}>{h.text}</div>)}
+          <Wertspanne werte={verfahrenListe} von={r.von} bis={r.bis} ergebnis={r.verkehrswert} />
+          <div className="vkarten">
+            {verfahrenListe.map((v) => (
+              <button key={v.k} className="vkarte" onClick={() => zuVerfahren(v.k)}>
+                <span className="vk-l">{v.label}<em>{v.gewicht} %</em></span>
+                <b>{eur(v.wert)}</b>
+                <span className={'vk-d ' + (v.wert >= r.verkehrswert ? 'pos' : 'neg')}>{v.wert >= r.verkehrswert ? '+' : '−'}{num(Math.abs(v.wert / r.verkehrswert - 1) * 100)} % zum Marktwert</span>
+                <span className="vk-b">{v.basis}</span>
+                <span className="vk-link">Herleitung ansehen</span>
+              </button>
+            ))}
+          </div>
+          {r.hinweise.length > 0 && <div className="col" style={{ gap: 6, marginTop: 12 }}>{r.hinweise.map((h, i) => <div key={i} className={'note' + (h.stufe === 'warn' ? ' warn' : '')}>{h.text}</div>)}</div>}
         </div>
-        <Tabs value={tab} onChange={setTab} tabs={[['herleitung', 'Herleitung'], ['karte', 'Karte und Lage'], ['vergleiche', `Vergleichsobjekte (${imRadius.filter((c) => c.aktiv !== false).length})`], ['sens', 'Sensitivität und Szenario'], ['markt', 'Marktdaten'], ['bericht', 'Bericht']]} />
+        <Tabs value={tab} onChange={setTab} tabs={[['herleitung', 'Herleitung'], ['karte', 'Lage und Karte'], ['vergleiche', `Vergleichspreise (${imRadius.filter((c) => c.aktiv !== false).length})`], ['sens', 'Szenarien'], ['markt', 'Marktdaten'], ['bericht', 'Bericht']]} />
         {tab === 'herleitung' && (
           <>
             <div className="card">
-              <h2>Vom Boden zum Marktwert</h2>
-              <Wasserfall teile={wasserfall} />
-              <p className="small muted" style={{ margin: 0 }}>Fahre über einen Balken für den Betrag. Blau erhöht den Wert, Orange senkt ihn, Schwarz sind Zwischensummen.</p>
+              <div className="cardhead"><h2>Wertbrücke: vom Boden zum Marktwert</h2><span className="legend-inline"><i style={{ background: '#008FA3' }} />erhöht<i style={{ background: '#C0662B' }} />senkt<i style={{ background: '#1D1D1B' }} />Zwischensumme</span></div>
+              <Bruecke teile={bruecke} />
             </div>
-            <div className="card">
-              <div className="verf">
-                {[['vgl', 'Vergleichswert', r.vglWert, 'Richtwert und Kaufpreise'], ['sach', 'Sachwert', r.sach.wert, 'NHK 2010 und Sachwertfaktor'], ['ertrag', 'Ertragswert', r.ertrag.wert, 'Miete und Liegenschaftszins']].map(([k, l, w, d]) => (
-                  <div key={k} className={verfahren === k ? 'on' : ''} onClick={() => setVerfahren(k)}><div className="small muted">{l}</div><b>{eur(w)}</b><div className="tiny muted">{d}</div></div>
-                ))}
-              </div>
-              <div style={{ marginTop: 12 }}>
-                {verfahren === 'vgl' && <><h3>a) Über den Immobilienrichtwert</h3><Schritte schritte={r.vf.schritte} />
-                  <h3 style={{ marginTop: 14 }}>b) Über {r.vp.drin?.length || 0} Vergleichskaufpreise im Umkreis von {radius} km</h3>
-                  {r.vp.drin?.length ? <Schritte schritte={[{ label: `Mittel der angepassten Preise (Median ${num(r.vp.median)} €/m², Standardabweichung ${num(r.vp.std)} €/m²)`, wert: r.vp.ppm, einheit: '€/m²', quelle: 'Vergleichsobjekte, zeitlich indexiert und nach Merkmalen angepasst', formel: 'Preis/m² × Index Stichtag/Index Kaufjahr × Koeffizienten Wohnfläche, Baujahr, Lage; Ausreißer über ±30 % vom Median nicht im Mittel' }, { label: `× ${o.wohnflaeche} m² Wohnfläche`, wert: r.vp.wert, einheit: '€', summe: true }]} /> : <p className="muted">Keine Vergleichspreise im Radius.</p>}
-                  <Schritte schritte={[{ label: r.vp.drin?.length >= 3 ? 'Vergleichswert = Mittel aus a) und b)' : 'Vergleichswert = a), weil weniger als 3 Kaufpreise', wert: r.vglWert, einheit: '€', summe: true }]} /></>}
-                {verfahren === 'sach' && <Schritte schritte={r.sach.schritte} />}
-                {verfahren === 'ertrag' && <Schritte schritte={r.ertrag.schritte} />}
-              </div>
+            <div className="card" id="verfahren-detail">
+              <div className="cardhead"><h2>Die drei Verfahren im Einzelnen</h2>
+                <Seg value={verfahren} onChange={setVerfahren} options={[['vgl', 'Vergleichswert'], ['sach', 'Sachwert'], ['ertrag', 'Ertragswert']]} /></div>
+              <div className="vsumme">{verfahrenListe.filter((v) => v.k === verfahren).map((v) => <span key={v.k}><b>{v.label}: {eur(v.wert)}</b> · {v.basis}</span>)}</div>
+              {verfahren === 'vgl' && <><h3 className="sub">a) Über den Immobilienrichtwert</h3><Schritte schritte={r.vf.schritte} />
+                <h3 className="sub">b) Über {anzahlVgl} Vergleichskaufpreise im Umkreis von {radius} km</h3>
+                {anzahlVgl ? <Schritte schritte={[{ label: `Mittel der angepassten Preise (Median ${num(r.vp.median)} €/m², Streuung ±${num(r.vp.std)} €/m²)`, wert: r.vp.ppm, einheit: '€/m²', quelle: 'Vergleichsobjekte, zeitlich indexiert und nach Merkmalen angepasst', formel: 'Preis/m² × Index Stichtag/Index Kaufjahr × Koeffizienten Wohnfläche, Baujahr, Lage; Ausreißer über ±30 % vom Median nicht im Mittel' }, { label: `× ${o.wohnflaeche} m² Wohnfläche`, wert: r.vp.wert, einheit: '€', summe: true }]} /> : <p className="muted">Keine Vergleichspreise im Radius.</p>}
+                <h3 className="sub">Ergebnis</h3>
+                <Schritte schritte={[{ label: anzahlVgl >= 3 ? 'Vergleichswert = Mittel aus a) und b)' : 'Vergleichswert = a), weil weniger als 3 Kaufpreise', wert: r.vglWert, einheit: '€', summe: true }]} /></>}
+              {verfahren === 'sach' && <Schritte schritte={r.sach.schritte} />}
+              {verfahren === 'ertrag' && <Schritte schritte={r.ertrag.schritte} />}
             </div>
             <div className="card">
               <h2>Gewichtung und besondere Merkmale</h2>
@@ -161,7 +199,7 @@ function Haus({ id, o }) {
                 { label: `Vergleichswert × ${o.gewichtung.vgl} %`, wert: r.vglWert * o.gewichtung.vgl / 100, einheit: '€' },
                 { label: `Sachwert × ${o.gewichtung.sach} %`, wert: r.sach.wert * o.gewichtung.sach / 100, einheit: '€' },
                 { label: `Ertragswert × ${o.gewichtung.ertrag} %`, wert: r.ertrag.wert * o.gewichtung.ertrag / 100, einheit: '€' },
-                { label: 'vorläufiger Marktwert', wert: r.vorlaeufig, einheit: '€', summe: true, quelle: QUELLEN.immowertv + ' § 6 Abs. 4', formel: 'Bei Ein- und Zweifamilienhäusern führt am Markt der Vergleich; der Sachwert stützt, der Ertragswert plausibilisiert.' },
+                { label: 'Vorläufiger Marktwert', wert: r.vorlaeufig, einheit: '€', summe: true, quelle: QUELLEN.immowertv + ' § 6 Abs. 4', formel: 'Bei Ein- und Zweifamilienhäusern führt am Markt der Vergleich; der Sachwert stützt, der Ertragswert plausibilisiert.' },
                 ...r.bog.map((b) => ({ label: '− ' + b.label, wert: b.wert, einheit: '€', formel: b.formel, quelle: QUELLEN.immowertv + ' § 8 Abs. 3' })),
                 { label: 'Marktwert, auf 1.000 € gerundet', wert: r.verkehrswert, einheit: '€', summe: true }
               ]} />
@@ -179,16 +217,29 @@ function Haus({ id, o }) {
   );
 }
 
+const QUELL_TEXT = { amtlich: 'amtlich', live: 'live', muster: 'Muster', eingabe: 'Eingabe', gut: 'gut', mittel: 'mittel', schwach: 'schwach' };
+export function Quelle({ art, children, title }) {
+  return <span className={'quelle q-' + art} title={title}><i>{QUELL_TEXT[art]}</i>{children}</span>;
+}
+
+function wertText(st) {
+  if (st.einheit === '€') return eur(st.wert);
+  if (st.einheit === '€/Jahr') return eur(st.wert) + ' / Jahr';
+  if (st.einheit === 'Faktor' || st.einheit === '') return num(st.wert, 3);
+  if (st.einheit === '€/m²') return num(st.wert) + ' €/m²';
+  return num(st.wert) + ' ' + st.einheit;
+}
+
 function Schritte({ schritte }) {
   const [auf, setAuf] = useState(null);
   return (
-    <div>
+    <div className="steps">
       {schritte.map((st, i) => (
-        <div key={i} className={'step' + (st.summe ? ' sum' : '')}>
-          <span>{st.label}</span>
-          <span className="mono right">{st.einheit === '€' || st.einheit === '€/Jahr' ? eur(st.wert) + (st.einheit === '€/Jahr' ? '/J.' : '') : st.einheit === 'Faktor' || st.einheit === '' ? num(st.wert, 3) : num(st.wert, st.einheit === 'Jahre' ? 0 : 0) + ' ' + st.einheit}</span>
-          {(st.quelle || st.formel) ? <button className="why noprint" onClick={() => setAuf(auf === i ? null : i)}>{auf === i ? 'zu' : 'Woher?'}</button> : <span />}
-          {auf === i && <div className="why-box">{st.formel && <div><b>Rechnung:</b> {st.formel}</div>}{st.quelle && <div><b>Quelle:</b> {st.quelle}</div>}</div>}
+        <div key={i} className={'step' + (st.summe ? ' sum' : '') + (auf === i ? ' open' : '')}>
+          <span className="st-l">{st.label}</span>
+          <span className="st-v">{wertText(st)}</span>
+          {(st.quelle || st.formel) ? <button className="why noprint" onClick={() => setAuf(auf === i ? null : i)} aria-expanded={auf === i}>{auf === i ? 'schließen' : 'Woher?'}</button> : <span />}
+          {auf === i && <div className="why-box">{st.formel && <div><b>Rechnung</b>{st.formel}</div>}{st.quelle && <div><b>Quelle</b>{st.quelle}</div>}</div>}
         </div>
       ))}
     </div>
@@ -197,19 +248,20 @@ function Schritte({ schritte }) {
 
 function Sektion({ k, t, children, rechts, auf, setAuf }) {
   return (
-    <div className="card flat" style={{ padding: 0 }}>
-      <div className="row sp" style={{ padding: '10px 14px', cursor: 'pointer' }} onClick={() => setAuf((a) => ({ ...a, [k]: !a[k] }))}><b>{t}</b><span className="small muted">{rechts} {auf[k] ? '▾' : '▸'}</span></div>
-      {auf[k] && <div className="col" style={{ padding: '0 14px 14px' }}>{children}</div>}
+    <div className={'sek' + (auf[k] ? ' auf' : '')}>
+      <button className="sek-h" onClick={() => setAuf((a) => ({ ...a, [k]: !a[k] }))} aria-expanded={!!auf[k]}><b>{t}</b><span className="sek-v">{rechts}<span className="chev">›</span></span></button>
+      {auf[k] && <div className="sek-b">{children}</div>}
     </div>
   );
 }
 
 function Eingaben({ id, o, set, updO, m, r }) {
-  const [auf, setAuf] = useState({ objekt: true, standard: false, mod: true, boden: true, ertrag: false, markt: false, gew: false, bog: true });
+  const [auf, setAuf] = useState({ objekt: true, standard: false, mod: false, boden: true, ertrag: false, markt: false, gew: false, bog: false });
   const setMod = (k, v) => updO((b) => { b.mod[k] = v; b.modPunkte = Math.min(20, Object.values(b.mod).reduce((a, x) => a + Number(x || 0), 0)); });
   const [bogNeu, setBogNeu] = useState(null);
   return (
-    <div className="col noprint" style={{ gap: 10 }}>
+    <div className="col noprint ein" style={{ gap: 8 }}>
+      <div className="ein-titel"><b>Eingaben</b><span className="tiny muted">Änderungen rechnen sofort neu</span></div>
       <Sektion auf={auf} setAuf={setAuf} k="objekt" t="Objekt" rechts={`${o.wohnflaeche} m², Bj. ${o.baujahr}`}>
         <div className="g2">
           <Field label="Gebäudeart"><Select value={o.gebaeudeart} onChange={set('gebaeudeart')} options={[['efh', 'Einfamilienhaus'], ['zfh', 'Zweifamilienhaus'], ['dhh', 'Doppelhaus/REH'], ['rmh', 'Reihenmittelhaus']]} /></Field>
@@ -246,7 +298,7 @@ function Eingaben({ id, o, set, updO, m, r }) {
           <Field label="Zu-/Abschlag Lage %" hint="Wasserlage bis +50, Lärm bis −25"><Input type="number" value={o.brwZuschlag} onChange={set('brwZuschlag')} /></Field>
         </div>
         <Field label="Quelle"><Input value={o.brwQuelle} onChange={set('brwQuelle')} /></Field>
-        <a className="small" href="https://danord.gdi-sh.de/viewer/resources/apps/VBORIS/index.html" target="_blank" rel="noreferrer">BORIS-SH öffnen (Bodenrichtwerte nachschlagen)</a>
+        <a className="small" href={DANORD_BORIS} target="_blank" rel="noreferrer">Amtlichen Bodenrichtwert in DANord nachschlagen</a>
       </Sektion>
       <Sektion auf={auf} setAuf={setAuf} k="ertrag" t="Ertrag" rechts={`${num(o.miete, 2)} €/m²`}>
         <div className="g2">
@@ -291,36 +343,95 @@ function Eingaben({ id, o, set, updO, m, r }) {
   );
 }
 
+function useInfrastruktur(punkt) {
+  const [st, setSt] = useState({ laedt: true, pois: [], fehler: null, quelle: '', stand: '' });
+  useEffect(() => {
+    const ctl = new AbortController();
+    setSt((x) => ({ ...x, laedt: true, fehler: null }));
+    infrastruktur(punkt, 1500, { signal: ctl.signal })
+      .then((d) => setSt({ laedt: false, pois: d.pois, fehler: null, quelle: d.quelle, stand: d.stand }))
+      .catch((e) => { if (e.name !== 'AbortError') setSt({ laedt: false, pois: [], fehler: e.message, quelle: '', stand: '' }); });
+    return () => ctl.abort();
+  }, [punkt.lat, punkt.lng]);
+  return st;
+}
+
 function KarteTab({ o, comps, radius, setRadius, upd, r }) {
-  const [ebene, setEbene] = useState('brw');
-  const [infra, setInfra] = useState(true);
+  const { s: st } = useStore();
+  const [ebene, setEbene] = useState('preis');
+  const [zeigeInfra, setZeigeInfra] = useState(true);
   const [zeigeVgl, setZeigeVgl] = useState(true);
-  const basis = imMusterraster(o) ? brwRaster() : rasterUm(o, o.brw);
-  const raster = ebene === 'brw' ? basis : ebene === 'preis' ? (imMusterraster(o) ? preisRaster() : basis.map((z) => ({ ...z, v: Math.round((1500 + z.v * 7.5) / 50) * 50 }))) : [];
-  const vs = raster.map((z) => z.v); const mn = Math.min(...vs), mx = Math.max(...vs);
+  const infra = useInfrastruktur(o);
+  const angepasst = Object.fromEntries((r.vp.angepasst || []).map((c) => [c.id, c]));
+  const preisPunkte = comps.filter((c) => !c.ausserhalb && c.aktiv !== false && angepasst[c.id]).map((c) => ({ lat: c.lat, lng: c.lng, v: (c.preis / c.wohnflaeche) * angepasst[c.id].zeit }));
+  const raster = useMemo(() => {
+    if (ebene === 'preis') return preisflaeche(o, preisPunkte, radius);
+    if (ebene === 'brw') return imMusterraster(o) ? brwRaster() : rasterUm(o, o.brw);
+    return [];
+  }, [ebene, o.lat, o.lng, radius, JSON.stringify(preisPunkte)]);
+  const vs = raster.map((z) => z.v); const mn = vs.length ? Math.min(...vs) : 0, mx = vs.length ? Math.max(...vs) : 0;
   const toggle = (cid) => upd((n) => { const c = n.vergleiche.find((x) => x.id === cid); c.aktiv = c.aktiv === false; });
   const klick = useCallback((lat, lng) => {
     const p = { lat, lng };
-    const c = basis.reduce((a, z) => (km(z, p) < km(a, p) ? z : a));
-    return `<b>Lage-Check (Muster)</b><br>Bodenrichtwert ca. ${c.v} €/m²<br>Kaufpreisniveau ca. ${Math.round((1500 + c.v * 7.5) / 50) * 50} €/m²<br>${km(p, o).toFixed(1)} km vom Objekt`;
-  }, [o.lat, o.lng, o.brw]);
-  const naechste = INFRA.map((p) => ({ ...p, d: km(p, o) })).sort((a, b) => a.d - b.d);
+    const zelle = raster.find((z) => lat >= z.lat && lat < z.lat + z.dlat && lng >= z.lng && lng < z.lng + z.dlng);
+    const naechste = infra.pois.length ? infra.pois.map((x) => ({ ...x, d: distanzM(p, x) })).sort((a, b) => a.d - b.d).slice(0, 3) : [];
+    return `<b>Punkt in der Karte</b><br>${(distanzM(p, o) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} km vom Bewertungsobjekt` +
+      (zelle ? `<br>${ebene === 'preis' ? 'Kaufpreisniveau' : 'Bodenrichtwert (Muster)'}: <b>${zelle.v.toLocaleString('de-DE')} ${ebene === 'preis' ? '€/m² Wfl.' : '€/m²'}</b>` : '') +
+      (naechste.length ? '<br><span style="color:#6B6B66">In der Nähe: ' + naechste.map((x) => `${x.name} (${Math.round(x.d)} m)`).join(', ') + '</span>' : '');
+  }, [raster, infra.pois, o.lat, o.lng, ebene]);
+  const jeArt = naechsteJeArt(infra.pois);
+  const lage = lagePunkte(infra.pois);
   return (
-    <div className="card col">
-      <div className="row sp wrap">
-        <Seg value={ebene} onChange={setEbene} options={[['brw', 'Bodenrichtwerte'], ['preis', 'Kaufpreise €/m²'], ['keine', 'ohne Heatmap']]} />
-        <div className="row wrap">
-          <Check checked={zeigeVgl} onChange={setZeigeVgl}>Vergleichsobjekte</Check>
-          <Check checked={infra} onChange={setInfra}>Infrastruktur</Check>
-          <span className="small">Radius {radius} km</span><input type="range" min="1" max="15" value={radius} onChange={(e) => setRadius(Number(e.target.value))} />
+    <div className="col" style={{ gap: 16 }}>
+      <div className="card col" style={{ gap: 12 }}>
+        <div className="row sp wrap">
+          <Seg value={ebene} onChange={setEbene} options={[['preis', 'Kaufpreisniveau'], ['brw', 'Bodenrichtwerte (Muster)'], ['keine', 'ohne Fläche']]} />
+          <div className="row wrap">
+            <Check checked={zeigeVgl} onChange={setZeigeVgl}>Vergleichspreise</Check>
+            <Check checked={zeigeInfra} onChange={setZeigeInfra}>Infrastruktur</Check>
+            <span className="small">Radius <b>{radius} km</b></span><input type="range" min="1" max="15" value={radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label="Radius" />
+          </div>
+        </div>
+        <Karte zentrum={o} raster={raster} rasterMin={mn} rasterMax={mx} rasterEinheit={ebene === 'brw' ? '€/m² Boden' : '€/m² Wohnfläche'} rasterQuelle={ebene === 'brw' ? 'Musterwert, keine amtliche Zone' : 'aus Vergleichspreisen interpoliert'} vergleiche={zeigeVgl ? comps : []} radiusKm={radius} pois={zeigeInfra ? infra.pois.slice(0, 120) : []} onKlick={klick} onVergleich={toggle} objektLabel={o.titel} />
+        <div className="row sp wrap small">
+          {ebene !== 'keine' && raster.length > 0 ? <div className="legend"><span>{num(mn)}</span>{[0, 0.25, 0.5, 0.75, 1].map((t) => <i key={t} style={{ background: rampe(0.08 + t * 0.92), opacity: 0.75 }} />)}<span>{num(mx)} {ebene === 'brw' ? '€/m² Boden' : '€/m² Wohnfläche'}</span></div> : ebene === 'preis' ? <span className="muted">Für eine Preisfläche braucht es mindestens 3 Vergleichspreise im Radius.</span> : <span />}
+          <span className="row wrap" style={{ gap: 6 }}>
+            {ebene === 'preis' && <Quelle art="muster">Fläche aus den Vergleichspreisen</Quelle>}
+            {ebene === 'brw' && <Quelle art="muster">Bodenrichtwerte nur als Muster</Quelle>}
+            {infra.laedt ? <Quelle art="eingabe">Infrastruktur lädt …</Quelle> : infra.fehler ? <Quelle art="schwach">Infrastruktur nicht erreichbar</Quelle> : <Quelle art="live">Infrastruktur: OpenStreetMap, Stand {new Date(infra.stand + 'T12:00').toLocaleDateString('de-DE')}</Quelle>}
+          </span>
         </div>
       </div>
-      <Karte zentrum={o} raster={raster} rasterMin={mn} rasterMax={mx} rasterEinheit={ebene === 'brw' ? '€/m² Boden' : '€/m² Wohnfläche'} vergleiche={zeigeVgl ? comps : []} radiusKm={radius} infra={infra ? INFRA : []} onKlick={klick} onVergleich={toggle} objektLabel={o.titel} />
-      {ebene !== 'keine' && <div className="legend"><span>{num(mn)}</span>{[0, 0.25, 0.5, 0.75, 1].map((t) => <i key={t} style={{ background: rampe(t), opacity: 0.8 }} />)}<span>{num(mx)} {ebene === 'brw' ? '€/m² Boden' : '€/m² Wohnfläche'}</span><span className="muted" style={{ marginLeft: 10 }}>Musterraster; im Echtbetrieb BORIS-SH und Kaufpreissammlung</span></div>}
       <div className="g3">
-        <div><h3>Lage</h3><div className="small">Bodenrichtwert am Objekt: <b>{o.brw} €/m²</b><br />Umfeld (Heatmap): {num(Math.min(...basis.map((z) => z.v)))}–{num(Math.max(...basis.map((z) => z.v)))} €/m²<br />Wohnlage: {o.wohnlage}</div></div>
-        <div><h3>Nächste Infrastruktur</h3>{naechste.slice(0, 4).map((p) => <div key={p.name} className="small">{p.typ}: {p.d.toFixed(1)} km</div>)}</div>
-        <div><h3>Markt im Radius</h3><div className="small">{comps.filter((c) => !c.ausserhalb).length} Kaufpreise, Ø {num(r.vp.ppm)} €/m² angepasst<br />Richtwert {o.region}: {num(r.vf.irw.wert)} €/m²<br />Klick in die Karte zeigt den Lage-Check.</div></div>
+        <div className="card">
+          <h2>Bodenwert</h2>
+          <div className="kv"><span>Bodenrichtwert am Objekt</span><b>{num(o.brw)} €/m²</b></div>
+          <div className="kv"><span>Lagezuschlag</span><b>{o.brwZuschlag > 0 ? '+' : ''}{num(o.brwZuschlag)} %</b></div>
+          <div className="kv"><span>Bodenwert</span><b>{eur(r.sach.bw)}</b></div>
+          <p className="tiny muted">{o.brwQuelle}</p>
+          <a className="btn sm" href={DANORD_BORIS} target="_blank" rel="noreferrer">Amtlichen Wert in DANord nachschlagen</a>
+          <p className="tiny muted" style={{ marginBottom: 0 }}>BORIS-SH ist kostenfrei einsehbar. Die Zonen dürfen ohne Vereinbarung mit dem Landesamt (LVermGeo SH) nicht in eine Anwendung eingebunden werden; deshalb hier nur der Link.</p>
+        </div>
+        <div className="card">
+          <div className="cardhead"><h2>Infrastruktur</h2>{!infra.laedt && !infra.fehler && <span className="lagenote" title="Orientierung aus Entfernungen, kein amtlicher Wert">Lagepunkte {lage.punkte}/100</span>}</div>
+          {infra.laedt && <p className="muted small">Lade Schulen, Kitas, Einkauf, Haltestellen und Ärzte im Umkreis von 1,5 km …</p>}
+          {infra.fehler && <p className="small">Die Daten von OpenStreetMap sind gerade nicht erreichbar ({infra.fehler}). Später erneut öffnen.</p>}
+          {!infra.laedt && !infra.fehler && jeArt.map((a) => (
+            <div key={a.key} className="kv">
+              <span><span className="poi sm">{a.sym}</span> {a.label}</span>
+              {a.poi ? <b title={a.poi.name}>{num(a.poi.m)} m <em>· {gehMinuten(a.poi.m)} Min.</em></b> : <b className="muted">nicht im Umkreis</b>}
+            </div>
+          ))}
+          {!infra.laedt && !infra.fehler && <p className="tiny muted" style={{ marginBottom: 0 }}>Luftlinie zum nächsten Ort je Art; Gehzeit geschätzt (Umweg 30 %, 80 m/Min.). Quelle: OpenStreetMap-Mitwirkende, ODbL.</p>}
+        </div>
+        <div className="card">
+          <h2>Markt im Radius</h2>
+          <div className="kv"><span>Vergleichspreise im Mittel</span><b>{(r.vp.drin || []).length} von {comps.filter((c) => !c.ausserhalb).length}</b></div>
+          <div className="kv"><span>Ø angepasst</span><b>{num(r.vp.ppm)} €/m²</b></div>
+          <div className="kv"><span>Immobilienrichtwert {o.region}</span><b>{num(r.vf.irw.wert)} €/m²</b></div>
+          <div className="kv"><span>Angebotsmiete {o.region}</span><b>{num(st.markt.mieten[o.region], 2)} €/m²</b></div>
+          <p className="tiny muted" style={{ marginBottom: 0 }}>Richtwert und Mieten: Grundstücksmarktbericht 2024, Kreis Rendsburg-Eckernförde (amtlich). Ein Klick in die Karte zeigt Preisniveau und Nähe zu Einrichtungen.</p>
+        </div>
       </div>
     </div>
   );
@@ -532,6 +643,19 @@ function Bericht({ o, r, radius }) {
   );
 }
 
+function ResidualLage({ o }) {
+  const infra = useInfrastruktur(o);
+  const jeArt = naechsteJeArt(infra.pois);
+  return (
+    <div className="card col">
+      <div className="cardhead"><h2>Lage</h2>{infra.laedt ? <Quelle art="eingabe">lädt …</Quelle> : infra.fehler ? <Quelle art="schwach">nicht erreichbar</Quelle> : <Quelle art="live">OpenStreetMap</Quelle>}</div>
+      <Karte zentrum={o} raster={[]} pois={infra.pois.slice(0, 80)} objektLabel={o.titel} hoehe={360} />
+      <div className="g4">{jeArt.slice(0, 8).map((a) => <div key={a.key} className="kv col" style={{ alignItems: 'flex-start', gap: 0 }}><span className="small muted">{a.label}</span><b>{a.poi ? `${num(a.poi.m)} m` : '–'}</b></div>)}</div>
+      <a className="small" href={DANORD_BORIS} target="_blank" rel="noreferrer">Bodenrichtwert amtlich in DANord nachschlagen</a>
+    </div>
+  );
+}
+
 function Residual({ id, o }) {
   const { upd, toast, log } = useStore();
   const set = (k) => (v) => upd((n) => { n.bewertungen[id][k] = v; });
@@ -562,14 +686,14 @@ function Residual({ id, o }) {
             <Btn onClick={() => { upd((n) => { n.bewertungen[id].versionen.unshift({ t: jetzt(), wert: Math.round(r.wert) }); }); log(`Residualwert ${id} gespeichert`, ['wertermittlung', id]); toast('Fassung gespeichert'); }}>Fassung speichern</Btn></div>
           <div className={'note' + (Math.abs(r.ppm / o.brw - 1) > 0.2 ? ' warn' : '')} style={{ marginTop: 8 }}>{Math.abs(r.ppm / o.brw - 1) <= 0.2 ? `Residualwert und Bodenrichtwert liegen ${Math.round(Math.abs(r.ppm / o.brw - 1) * 100)} % auseinander: Der Richtwert ist plausibel.` : `Residualwert weicht ${Math.round((r.ppm / o.brw - 1) * 100)} % vom Bodenrichtwert ab. Annahmen prüfen oder Lagebesonderheit begründen.`}</div>
         </div>
-        <div className="card"><h2>Vom Erlös zum Boden</h2><Wasserfall teile={[{ label: 'Erlös', kurz: 'Erlös', wert: r.erloes, summe: true }, ...r.schritte.slice(2, 6).map((x) => ({ label: x.label, kurz: x.label.split(' ')[1], wert: x.wert })), { label: 'Erwerbsnebenkosten', kurz: 'Erwerb', wert: r.wert - (r.erloes + r.schritte.slice(2, 6).reduce((a, x) => a + x.wert, 0)) }, { label: 'Bodenwert', kurz: 'Boden', wert: r.wert, summe: true }]} /><Schritte schritte={r.schritte} /></div>
+        <div className="card"><h2>Vom Erlös zum Boden</h2><Bruecke teile={[{ label: 'Erlös aus dem Verkauf', wert: r.erloes, summe: true }, ...r.schritte.slice(2, 6).map((x) => ({ label: x.label, wert: x.wert })), { label: 'Erwerbsnebenkosten', wert: r.wert - (r.erloes + r.schritte.slice(2, 6).reduce((a, x) => a + x.wert, 0)) }, { label: 'Tragbarer Bodenwert', wert: r.wert, summe: true }]} /><Schritte schritte={r.schritte} /></div>
         <div className="card"><h2>Wie empfindlich ist das Ergebnis?</h2>
           <table className="t small"><thead><tr><th>Annahme</th><th className="right">Bodenwert</th><th className="right">€/m²</th><th className="right">Änderung</th></tr></thead><tbody>
             {varianten.map(([l, p]) => { const v = residualwert({ ...o, ...p }); return <tr key={l}><td>{l}</td><td className="right mono">{eur(v.wert)}</td><td className="right mono">{num(v.ppm)}</td><td className="right mono">{v.wert >= r.wert ? '+' : ''}{num((v.wert / r.wert - 1) * 100)} %</td></tr>; })}
           </tbody></table>
           <p className="tiny muted">5 % weniger Erlös senken den Bodenwert um ein Vielfaches. Deshalb im Gespräch mit den Erben den Bodenrichtwert als Anker nehmen und den Residualwert als Gegenprobe zeigen.</p>
         </div>
-        <div className="card"><h2>Lage</h2><Karte zentrum={o} raster={rasterUm(o, o.brw)} rasterMin={Math.round(o.brw * 0.7)} rasterMax={Math.round(o.brw * 1.25)} rasterEinheit="€/m² Boden" infra={[]} objektLabel={o.titel} hoehe={340} /><p className="tiny muted">Heatmap als Muster um den Bodenrichtwert; im Echtbetrieb Zonen aus BORIS-SH.</p></div>
+        <ResidualLage o={o} />
       </div>
     </div>
   );
