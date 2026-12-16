@@ -50,7 +50,7 @@ export const gehMinuten = (m) => Math.max(1, Math.round((m * 1.3) / 80));
 
 function overpassQuery(lat, lng, radius) {
   const teile = POI_ARTEN.flatMap((a) => a.q.map((kv) => { const [k, v] = kv.split('='); return `nwr["${k}"="${v}"](around:${radius},${lat},${lng});`; }));
-  return `[out:json][timeout:20];(${teile.join('')});out center tags 400;`;
+  return `[out:json][timeout:20];(${teile.join('')});out center 400;`;
 }
 
 function artVon(tags) {
@@ -68,14 +68,18 @@ export async function infrastruktur(punkt, radius = 1500, { signal } = {}) {
   const cache = cacheLesen();
   const alt = cache[key];
   if (alt && Date.now() - alt.t < 1000 * 60 * 60 * 24 * 14) return { ...alt.d, ausCache: true };
-  const body = 'data=' + encodeURIComponent(overpassQuery(punkt.lat, punkt.lng, radius));
-  const server = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  const daten = encodeURIComponent(overpassQuery(punkt.lat, punkt.lng, radius));
+  const server = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
   let json = null, fehler = null;
   for (const url of server) {
     try {
-      const res = await fetch(url, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      json = await res.json();
+      const res = await fetch(`${url}?data=${daten}`, { signal });
+      const text = await res.text();
+      if (!res.ok || text.trimStart().startsWith('<')) {
+        const hinweis = (text.match(/<p[^>]*>(?:<strong[^>]*>)?([^<]{4,200})/) || [])[1];
+        throw new Error(`${new URL(url).host}: ${res.status}${hinweis ? ' ' + hinweis.trim() : ''}`);
+      }
+      json = JSON.parse(text);
       break;
     } catch (e) { if (e.name === 'AbortError') throw e; fehler = e; }
   }

@@ -7,6 +7,29 @@ import { KARTEN, POI_ARTEN } from '../lib/geo.js';
 const SYM = Object.fromEntries(POI_ARTEN.map((a) => [a.key, a]));
 const fmt = (v) => Math.round(v).toLocaleString('de-DE');
 
+// Zeichnet das Raster als ein geglättetes Bild (eine Zelle = ein Pixel, dann weich hochskaliert).
+function rasterBild(raster, min, max) {
+  if (typeof document === 'undefined' || !raster.length) return null;
+  const dlat = raster[0].dlat, dlng = raster[0].dlng;
+  let la0 = Infinity, la1 = -Infinity, ln0 = Infinity, ln1 = -Infinity;
+  for (const z of raster) { la0 = Math.min(la0, z.lat); la1 = Math.max(la1, z.lat + dlat); ln0 = Math.min(ln0, z.lng); ln1 = Math.max(ln1, z.lng + dlng); }
+  const ni = Math.round((la1 - la0) / dlat), nj = Math.round((ln1 - ln0) / dlng);
+  if (!ni || !nj || ni > 400 || nj > 400) return null;
+  const klein = document.createElement('canvas'); klein.width = nj; klein.height = ni;
+  const k = klein.getContext('2d');
+  for (const z of raster) {
+    const t = (z.v - min) / (max - min || 1);
+    k.fillStyle = rampe(0.08 + Math.max(0, Math.min(1, t)) * 0.92);
+    k.fillRect(Math.round((z.lng - ln0) / dlng), ni - 1 - Math.round((z.lat - la0) / dlat), 1, 1);
+  }
+  const f = Math.max(4, Math.floor(800 / Math.max(ni, nj)));
+  const gross = document.createElement('canvas'); gross.width = nj * f; gross.height = ni * f;
+  const g = gross.getContext('2d');
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(klein, 0, 0, gross.width, gross.height);
+  return { url: gross.toDataURL('image/png'), bounds: [[la0, ln0], [la1, ln1]] };
+}
+
 // Karte mit Hintergrund nach Wahl, Heatmap-Raster, Vergleichsobjekten, Radius und echter Infrastruktur.
 export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEinheit, rasterQuelle = '', vergleiche = [], radiusKm, pois = [], onKlick, onVergleich, objektLabel, hoehe = 480, basisStart = 'grau' }) {
   const el = useRef(null);
@@ -44,9 +67,11 @@ export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEin
     ['raster', 'vgl', 'radius', 'infra', 'objekt'].forEach((k) => { if (e[k]) { m.removeLayer(e[k]); e[k] = null; } });
     if (raster?.length) {
       const g = L.layerGroup();
+      const bild = rasterBild(raster, rasterMin, rasterMax);
+      if (bild) L.imageOverlay(bild.url, bild.bounds, { opacity: 0.62, interactive: false, className: 'heat' }).addTo(g);
       for (const z of raster) {
-        const t = (z.v - rasterMin) / (rasterMax - rasterMin || 1);
-        L.rectangle([[z.lat, z.lng], [z.lat + z.dlat, z.lng + z.dlng]], { stroke: false, fillColor: rampe(0.08 + t * 0.92), fillOpacity: 0.5, interactive: true })
+        // unsichtbare Zellen nur für den Hinweis beim Überfahren; sichtbar ist das geglättete Bild
+        L.rectangle([[z.lat, z.lng], [z.lat + z.dlat, z.lng + z.dlng]], { stroke: false, fillOpacity: 0, interactive: true })
           .bindTooltip(`<b>${fmt(z.v)} ${rasterEinheit}</b>${rasterQuelle ? `<br><span style="color:#6B6B66">${rasterQuelle}</span>` : ''}`, { sticky: true }).addTo(g);
       }
       g.addTo(m); e.raster = g;
