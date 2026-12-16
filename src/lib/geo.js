@@ -50,7 +50,9 @@ export const gehMinuten = (m) => Math.max(1, Math.round((m * 1.3) / 80));
 
 function overpassQuery(lat, lng, radius) {
   const teile = POI_ARTEN.flatMap((a) => a.q.map((kv) => { const [k, v] = kv.split('='); return `nwr["${k}"="${v}"](around:${radius},${lat},${lng});`; }));
-  return `[out:json][timeout:20];(${teile.join('')});out center 400;`;
+  const dLat = radius / 111000, dLng = radius / (111000 * Math.cos(lat * Math.PI / 180));
+  const bbox = [lat - dLat, lng - dLng, lat + dLat, lng + dLng].map((x) => x.toFixed(5)).join(',');
+  return `[out:json][timeout:20][bbox:${bbox}];(${teile.join('')});out center 400;`;
 }
 
 function artVon(tags) {

@@ -17,13 +17,20 @@ export default async function handler(req, res) {
   }
   const la = lat.toFixed(4), ln = lng.toFixed(4);
   const teile = TAGS.map((kv) => { const [k, v] = kv.split('='); return `nwr["${k}"="${v}"](around:${r},${la},${ln});`; }).join('');
-  const q = encodeURIComponent(`[out:json][timeout:20];(${teile});out center 400;`);
+  // Ein fester Ausschnitt um den Punkt macht die Abfrage schnell; around filtert danach auf den Kreis.
+  const dLat = r / 111000, dLng = r / (111000 * Math.cos(lat * Math.PI / 180));
+  const bbox = [lat - dLat, lng - dLng, lat + dLat, lng + dLng].map((x) => x.toFixed(5)).join(',');
+  const q = encodeURIComponent(`[out:json][timeout:20][bbox:${bbox}];(${teile});out center 400;`);
   const fehler = [];
   for (const url of SERVER) {
     try {
       const antwort = await fetch(`${url}?data=${q}`, { signal: AbortSignal.timeout(22000), headers: { 'User-Agent': 'Maklerportal-Prototyp/0.3' } });
       const text = await antwort.text();
-      if (!antwort.ok || text.trimStart().startsWith('<')) { fehler.push(`${new URL(url).host} ${antwort.status}`); continue; }
+      if (!antwort.ok || text.trimStart().startsWith('<')) {
+        const hinweis = (text.match(/<remark>([^<]{1,160})/) || text.match(/<p[^>]*>(?:<strong[^>]*>)?([^<]{4,160})/) || [])[1];
+        fehler.push(`${new URL(url).host} ${antwort.status}${hinweis ? ' (' + hinweis.trim() + ')' : ''}`);
+        continue;
+      }
       const daten = JSON.parse(text);
       res.setHeader('Cache-Control', 'public, s-maxage=1209600, stale-while-revalidate=604800');
       res.status(200).json({ elements: daten.elements || [], quelle: new URL(url).host });
