@@ -82,10 +82,20 @@ export default function Karte({ zentrum, raster, rasterMin, rasterMax, rasterEin
     }
     if (pois.length) {
       const g = L.layerGroup();
+      // Nur die nächste Einrichtung je Art bekommt ein Symbol; alle übrigen sind kleine Punkte, damit die Karte lesbar bleibt.
+      const naechste = new Set();
+      const gesehen = new Set();
+      for (const p of [...pois].sort((a, b) => a.m - b.m)) if (!gesehen.has(p.art)) { gesehen.add(p.art); naechste.add(p.id); }
       for (const p of pois) {
+        if (naechste.has(p.id)) continue;
+        L.circleMarker([p.lat, p.lng], { radius: 3, stroke: false, fillColor: '#1D1D1B', fillOpacity: 0.55 })
+          .bindTooltip(`<b>${p.name}</b><br>${SYM[p.art]?.label || ''} · ${fmt(p.m)} m Luftlinie`).addTo(g);
+      }
+      for (const p of pois) {
+        if (!naechste.has(p.id)) continue;
         const a = SYM[p.art];
-        L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="poi">${a?.sym || '•'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
-          .bindTooltip(`<b>${p.name}</b><br>${a?.label || ''} · ${fmt(p.m)} m Luftlinie`).addTo(g);
+        L.marker([p.lat, p.lng], { zIndexOffset: 500, icon: L.divIcon({ className: '', html: `<div class="poi">${a?.sym || '•'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
+          .bindTooltip(`<b>${p.name}</b><br>nächste(r) ${a?.label || ''} · ${fmt(p.m)} m Luftlinie`).addTo(g);
       }
       g.addTo(m); e.infra = g;
     }
