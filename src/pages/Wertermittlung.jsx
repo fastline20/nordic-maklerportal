@@ -410,7 +410,7 @@ function KarteTab({ o, comps, radius, setRadius, upd, r }) {
           <div className="kv"><span>Lagezuschlag</span><b>{o.brwZuschlag > 0 ? '+' : ''}{num(o.brwZuschlag)} %</b></div>
           <div className="kv"><span>Bodenwert</span><b>{eur(r.sach.bw)}</b></div>
           <p className="tiny muted">{o.brwQuelle}</p>
-          <a className="btn sm" href={DANORD_BORIS} target="_blank" rel="noreferrer">Amtlichen Wert in DANord nachschlagen</a>
+          <a className="btn sm" href={DANORD_BORIS} target="_blank" rel="noreferrer">In DANord prüfen ↗</a>
           <p className="tiny muted" style={{ marginBottom: 0 }}>BORIS-SH ist kostenfrei einsehbar. Die Zonen dürfen ohne Vereinbarung mit dem Landesamt (LVermGeo SH) nicht in eine Anwendung eingebunden werden; deshalb hier nur der Link.</p>
         </div>
         <div className="card">
