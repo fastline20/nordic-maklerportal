@@ -109,8 +109,8 @@ function Detail({ t }) {
     <div className={'card col' + (d ? ' flagcard' : '')} style={{ gap: 14 }}>
       {d && <div className="flagbar">⚑ {d === 'überfällig' ? `Überfällig seit ${tagLabel(t.faellig)}` : 'Dringend'}{d === 'dringend' && <span className="small"> · zuerst erledigen</span>}</div>}
       <div className="row sp wrap">
-        <input className="in" style={{ fontSize: 18, fontWeight: 600, border: 0, padding: 0 }} value={t.titel} onChange={(e) => u((x) => { x.titel = e.target.value; })} aria-label="Titel" />
-        <div className="row">
+        <input className="in" style={{ fontSize: 18, fontWeight: 600, border: 0, padding: 0, flex: '1 1 260px', minWidth: 0 }} value={t.titel} onChange={(e) => u((x) => { x.titel = e.target.value; })} aria-label="Titel" />
+        <div className="row wrap">
           <Btn p={!t.erledigt} onClick={() => { u((x) => { x.erledigt = !x.erledigt; x.log.unshift({ t: jetzt(), who: 'Nele', text: x.erledigt ? 'Erledigt' : 'Wieder geöffnet' }); }); toast(t.erledigt ? 'Wieder geöffnet' : 'Erledigt'); }}>{t.erledigt ? 'Wieder öffnen' : '✓ Erledigt'}</Btn>
           {!t.erledigt && d !== 'überfällig' && <Btn onClick={dringendUmschalten}>{d ? 'Nicht mehr dringend' : '⚑ Als dringend markieren'}</Btn>}
           <Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn>
