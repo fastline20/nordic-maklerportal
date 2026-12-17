@@ -54,7 +54,7 @@ function Entwurf({ e }) {
   return (
     <div className="card col" style={{ gap: 8 }}>
       <div className="row wrap" style={{ gap: 6 }}>
-        <Tag c="grau">{auto?.name || e.auto}</Tag>{e.typ === 'aufgabe' ? <Tag c="gelb">Aufgabe</Tag> : <Tag>{e.kanal}</Tag>}
+        <Tag c="grau">{auto?.name || (e.auto === 'expose' ? 'Exposé-Studio' : e.auto)}</Tag>{e.typ === 'aufgabe' ? <Tag c="gelb">Aufgabe</Tag> : <Tag>{e.kanal}</Tag>}
         {c && <button className="linkbtn" style={{ margin: 0 }} onClick={() => go('kontakte', c.id)}>an {c.name}</button>}
         {o && <button className="linkbtn" style={{ margin: 0 }} onClick={() => go('objekte', o.id)}>{o.id}</button>}
         <span className="grow" /><span className="tiny muted">{e.status === 'freigegeben' ? 'freigegeben ' + e.freigegeben : 'erstellt ' + e.erstellt}</span>

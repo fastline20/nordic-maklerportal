@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useStore, objekt, uid, jetzt, refName } from '../store.jsx';
+import { useStore, objekt, uid, jetzt, refName, neuerEntwurf } from '../store.jsx';
+import { titelVorschlaege, umschreiben, stilPruefung, ausstattungAusDaten, lageAusDaten, highlights, kurzfassung, socialPost, bildReihenfolge, bildMotiv } from '../lib/exposeKi.js';
 import { Btn, Field, Input, Select, Area, Seg, Tag, PageHead, Check, eur } from '../ui.jsx';
 import { ablegen, oeffnen } from '../lib/tresor.js';
 import { heute } from '../seed.js';
@@ -30,6 +31,9 @@ export default function Expose() {
   const o = objekt(s, objId);
   const e = s.exposes[objId];
   const [ton, setTon] = useState('sachlich');
+  const [titel, setTitel] = useState(null);
+  const [vorschlag, setVorschlag] = useState(null);
+  const [ki, setKi] = useState(null);
   const ref = useRef();
   const erzeugen = () => { upd((n) => { n.exposes[objId] = { ...texte(o, ton), bilder: n.exposes[objId]?.bilder || [], status: 'Entwurf', ton }; }); log(`Exposé ${objId} entworfen (${ton})`, ['expose', objId]); toast('Entwurf der Assistentin aus den Objektdaten erstellt; bitte prüfen'); };
   const set = (k) => (v) => upd((n) => { n.exposes[objId][k] = v; });
@@ -53,13 +57,19 @@ export default function Expose() {
               <div className="row sp"><Tag c={e.status === 'freigegeben' ? 'gruen' : e.status === 'beim Eigentümer' ? 'gelb' : 'grau'}>{e.status}</Tag>
                 <div className="row">{e.status === 'Entwurf' && <Btn sm onClick={() => { set('status')('beim Eigentümer'); const eig = o.beteiligte.filter((b) => b.rolle === 'Eigentümer').map((b) => refName(s, b.ref)).join(', '); toast(`Zur Freigabe an ${eig || 'Eigentümer'} gesendet (simuliert)`); }}>Zur Freigabe senden</Btn>}{e.status === 'beim Eigentümer' && <Btn sm onClick={() => { set('status')('freigegeben'); toast('Eigentümer hat freigegeben (simuliert)'); }}>Freigabe simulieren</Btn>}</div></div>
               <Field label="Titel"><Input value={e.titel} onChange={set('titel')} /></Field>
-              <Field label="Einleitung"><Area rows={5} value={e.einleitung} onChange={set('einleitung')} /></Field>
-              <Field label="Lage"><Area rows={4} value={e.lage} onChange={set('lage')} /></Field>
-              <Field label="Ausstattung"><Area rows={5} value={e.ausstattung} onChange={set('ausstattung')} /></Field>
-              <Field label="Sonstiges und Provision"><Area rows={3} value={e.sonstiges} onChange={set('sonstiges')} /></Field>
+              <div className="ki-leiste"><button className="ki-chip" onClick={() => setTitel(titel ? null : titelVorschlaege(o))}>✦ Titel-Vorschläge</button></div>
+              {titel && <div className="ki-vorschlag"><div className="ki-kopf">✦ Vorschläge der Assistentin, einer per Klick</div>{titel.map((t) => <button key={t} className="ki-option" onClick={() => { set('titel')(t); setTitel(null); }}>{t}</button>)}</div>}
+              {[['einleitung', 'Einleitung', 5], ['lage', 'Lage', 4], ['ausstattung', 'Ausstattung', 5], ['sonstiges', 'Sonstiges und Provision', 3]].map(([k, l, rows]) => (
+                <div key={k} className="col" style={{ gap: 4 }}>
+                  <Field label={l}><Area rows={rows} value={e[k]} onChange={set(k)} /></Field>
+                  {k !== 'sonstiges' && <KiLeiste feld={k} wert={e[k]} o={o} vorschlag={vorschlag} setVorschlag={setVorschlag} uebernehmen={(t) => { set(k)(t); log(`Exposé ${objId}: ${l} mit der Assistentin überarbeitet`, ['expose', objId]); }} />}
+                </div>
+              ))}
             </div>
+            <KiKarte o={o} e={e} objId={objId} ki={ki} setKi={setKi} />
             <div className="card col"><h2>Bilder ({e.bilder.length})</h2><Btn onClick={() => ref.current.click()}>Bilder hinzufügen</Btn><input ref={ref} type="file" accept="image/*" multiple hidden onChange={(ev) => { bilder([...ev.target.files]); ev.target.value = ''; }} />
-              <div className="g3">{e.bilder.map((id, i) => <div key={id} style={{ position: 'relative', height: 70 }}><Bild id={id} /><button className="btn sm" style={{ position: 'absolute', top: 2, right: 2 }} onClick={() => upd((n) => { n.exposes[objId].bilder.splice(i, 1); })}>✕</button></div>)}</div></div>
+              {e.bilder.length > 1 && <button className="ki-chip" onClick={() => { const namen = e.bilder.map((id) => s.files.find((f) => f.id === id)?.name || ''); const ord = bildReihenfolge(namen); upd((n) => { n.exposes[objId].bilder = ord.map((i) => e.bilder[i]); }); toast('Reihenfolge nach Motiv: Außenansicht zuerst, Grundriss zuletzt'); }}>✦ Reihenfolge vorschlagen</button>}
+              <div className="g3">{e.bilder.map((id, i) => <div key={id}><div style={{ position: 'relative', height: 70 }}><Bild id={id} /><button className="btn sm" style={{ position: 'absolute', top: 2, right: 2 }} onClick={() => upd((n) => { n.exposes[objId].bilder.splice(i, 1); })}>✕</button></div><div className="tiny muted">{i === 0 ? 'Titelbild · ' : ''}{bildMotiv(s.files.find((f) => f.id === id)?.name)}</div></div>)}</div></div>
             <div className="card col"><h2>Pflichtangaben</h2>{pflicht.map(([l, ok]) => <div key={l} className="row small"><span style={{ color: ok ? '#1E6B3A' : '#B3261E', fontWeight: 700 }}>{ok ? '✓' : '!'}</span>{l}</div>)}</div>
             <div className="card col"><h2>Portaltext</h2><div className="small muted">{portal.length} von 3.000 Zeichen (ImmoScout24-Freitext)</div><Btn sm onClick={() => { navigator.clipboard?.writeText(portal); toast('Portaltext kopiert'); }}>Kopieren</Btn></div>
           </div>
@@ -79,6 +89,59 @@ export default function Expose() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---- KI-Hilfen (im Prototyp regelbasiert, im Echtbetrieb Claude). Immer nur Vorschlag, Nele übernimmt. ----
+const AKTIONEN = { neu: '✦ Neu formulieren', kuerzer: 'Kürzer', lebendiger: 'Lebendiger', sachlicher: 'Sachlicher' };
+
+function KiLeiste({ feld, wert, o, vorschlag, setVorschlag, uebernehmen }) {
+  const zeige = (art, text) => setVorschlag({ feld, art, text });
+  const offen = vorschlag?.feld === feld;
+  return (
+    <>
+      <div className="ki-leiste">
+        {Object.entries(AKTIONEN).filter(([a]) => !(feld === 'ausstattung' && a === 'lebendiger')).map(([a, l]) => <button key={a} className={'ki-chip' + (offen && vorschlag.art === a ? ' on' : '')} onClick={() => zeige(a, umschreiben(wert, a, o))}>{l}</button>)}
+        {feld === 'lage' && <button className="ki-chip" onClick={() => zeige('daten', lageAusDaten(o))}>✦ Aus Lagedaten</button>}
+        {feld === 'ausstattung' && <button className="ki-chip" onClick={() => zeige('daten', ausstattungAusDaten(o))}>✦ Aus Objektdaten und Notizen</button>}
+      </div>
+      {offen && (
+        <div className="ki-vorschlag">
+          <div className="ki-kopf">✦ Vorschlag der Assistentin{vorschlag.text === wert ? ': keine Änderung nötig' : ''}</div>
+          <div className="ki-text">{vorschlag.text}</div>
+          <div className="row" style={{ gap: 6 }}>
+            <Btn sm p disabled={vorschlag.text === wert} onClick={() => { uebernehmen(vorschlag.text); setVorschlag(null); }}>Übernehmen</Btn>
+            <Btn sm onClick={() => setVorschlag(null)}>Verwerfen</Btn>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function KiKarte({ o, e, objId, ki, setKi }) {
+  const { upd, toast, log } = useStore();
+  const kopieren = (t, was) => { navigator.clipboard?.writeText(t); toast(was + ' kopiert'); };
+  const befunde = ki === 'pruefen' ? stilPruefung({ titel: e.titel, einleitung: e.einleitung, lage: e.lage, ausstattung: e.ausstattung }) : [];
+  const FELD = { titel: 'Titel', einleitung: 'Einleitung', lage: 'Lage', ausstattung: 'Ausstattung' };
+  const post = socialPost(o, e);
+  return (
+    <div className="card col ki-karte">
+      <div className="row sp"><h2>✦ Assistentin</h2><span className="tiny muted">im Prototyp regelbasiert, später Claude</span></div>
+      <div className="ki-leiste">
+        <button className={'ki-chip' + (ki === 'pruefen' ? ' on' : '')} onClick={() => setKi(ki === 'pruefen' ? null : 'pruefen')}>Texte prüfen</button>
+        <button className={'ki-chip' + (ki === 'highlights' ? ' on' : '')} onClick={() => setKi(ki === 'highlights' ? null : 'highlights')}>Die 3 stärksten Argumente</button>
+        <button className={'ki-chip' + (ki === 'social' ? ' on' : '')} onClick={() => setKi(ki === 'social' ? null : 'social')}>Social-Post</button>
+        <button className={'ki-chip' + (ki === 'en' ? ' on' : '')} onClick={() => setKi(ki === 'en' ? null : 'en')}>Englisch</button>
+        <button className={'ki-chip' + (ki === 'da' ? ' on' : '')} onClick={() => setKi(ki === 'da' ? null : 'da')}>Dänisch</button>
+      </div>
+      {ki === 'pruefen' && (befunde.length ? <div className="col" style={{ gap: 6 }}>{befunde.map((b, i) => <div key={i} className="small"><b>{FELD[b.feld]}: „{b.wort}“</b><br /><span className="muted">{b.hinweis}</span></div>)}</div> : <div className="small">Keine Auffälligkeiten: keine leeren Superlative, keine riskanten Versprechen, keine überlangen Sätze.</div>)}
+      {ki === 'highlights' && <div className="col" style={{ gap: 6 }}><div className="small muted">Damit sollte das Exposé beginnen, und das gehört aufs Titelbild:</div>{highlights(o).map((h, i) => <div key={i} className="small"><b>{i + 1}.</b> {h[0].toUpperCase() + h.slice(1)}</div>)}</div>}
+      {ki === 'social' && <div className="col" style={{ gap: 6 }}><div className="ki-text">{post}</div><div className="row" style={{ gap: 6 }}>
+        <Btn sm p onClick={() => { upd((n) => { neuerEntwurf(n, { auto: 'expose', ref: `social:${objId}:${Date.now()}`, kanal: 'Social', objektId: objId, betreff: `Social-Post: ${e.titel}`, text: post }); }); log(`Social-Post für ${objId} als Entwurf angelegt`, ['freigaben']); toast('Als Entwurf unter Freigaben abgelegt'); setKi(null); }}>Als Entwurf zur Freigabe</Btn>
+        <Btn sm onClick={() => kopieren(post, 'Post')}>Kopieren</Btn></div></div>}
+      {(ki === 'en' || ki === 'da') && <div className="col" style={{ gap: 6 }}><div className="small muted">Kurzfassung für Käufer aus {ki === 'en' ? 'dem Ausland' : 'Dänemark'}, aus den Eckdaten. Das volle Exposé übersetzt im Echtbetrieb Claude.</div><div className="ki-text">{kurzfassung(o, ki)}</div><Btn sm onClick={() => kopieren(kurzfassung(o, ki), 'Kurzfassung')}>Kopieren</Btn></div>}
     </div>
   );
 }

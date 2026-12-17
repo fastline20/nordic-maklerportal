@@ -462,3 +462,15 @@ td.mono.hash, .mono.hash { white-space: normal; }
 .zus-z.end { border-bottom: 0; border-top: 2px solid var(--ink); font-weight: 700; font-size: 16px; }
 .zus-n { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; max-width: 640px; }
 @media (max-width: 560px) { .zus-z { grid-template-columns: 1fr auto auto auto; font-size: 12.5px; gap: 6px; } .zus-z.end { font-size: 14px; } .zus-bar button { font-size: 11px; padding: 0 6px; } }
+
+/* KI-Hilfen (Exposé-Studio, 17.12.2026) */
+.ki-leiste { display: flex; flex-wrap: wrap; gap: 6px; }
+.ki-chip { border: 1px solid #BFE3E7; background: var(--petrol-ll); color: #14555C; border-radius: 99px; padding: 3px 10px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.ki-chip:hover { border-color: var(--petrol); }
+.ki-chip.on { background: #14555C; color: #fff; border-color: #14555C; }
+.ki-vorschlag { border-left: 3px solid var(--petrol); background: var(--petrol-ll); border-radius: 0 8px 8px 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ki-kopf { font-size: 12px; font-weight: 600; color: #14555C; }
+.ki-text { white-space: pre-wrap; font-size: 13.5px; line-height: 1.5; }
+.ki-option { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.ki-option:hover { border-color: var(--petrol); }
+.ki-karte h2 { margin: 0; }
