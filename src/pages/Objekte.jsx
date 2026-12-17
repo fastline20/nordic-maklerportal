@@ -6,6 +6,7 @@ import { passung } from '../lib/match.js';
 import { ablegen } from '../lib/tresor.js';
 import { heute, addTage } from '../seed.js';
 import { unterlageText, rundgangText } from '../lib/texte.js';
+import Titelbild from '../Titelbild.jsx';
 
 const STATUS = ['Akquise', 'Aufbereitung', 'Vermarktung', 'Besichtigung', 'Reserviert', 'Notar', 'Verkauft'];
 const ARTEN = ['Einfamilienhaus', 'Doppelhaushälfte', 'Reihenendhaus', 'Reihenmittelhaus', 'Etagenwohnung', 'Grundstück'];
@@ -27,7 +28,7 @@ export default function Objekte() {
         <div className="g3">
           {liste.map((o) => (
             <div key={o.id} className="card" style={{ cursor: 'pointer' }} onClick={() => go('objekte', o.id)}>
-              <div style={{ height: 110, borderRadius: 8, background: `linear-gradient(135deg, #3FABB5, #14555C)`, display: 'grid', placeItems: 'center', color: '#fff', fontSize: 28, marginBottom: 10 }}>⌂</div>
+              <Titelbild o={o} hoehe={130} className="tb-liste" />
               <div className="row sp"><b>{o.id}</b><Tag c={statusFarbe(o.status)}>{o.status}</Tag></div>
               <div>{o.titel}</div>
               <div className="small muted">{o.ort} · {o.wf ? o.wf + ' m² · ' : ''}{o.zimmer ? o.zimmer + ' Zi. · ' : ''}{o.preis ? eur(o.preis) : o.wert ? 'Wert ' + eur(o.wert.wert) : 'Preis offen'}</div>
@@ -70,6 +71,27 @@ function NeuesObjekt({ onClose }) {
   );
 }
 
+function TitelbildKopf({ o, u }) {
+  const { upd, toast, log } = useStore();
+  const ref = useRef();
+  const hochladen = async (f) => {
+    if (!f) return;
+    const id = uid('f');
+    const info = await ablegen(id, f);
+    u((x) => { x.titelbild = id; });
+    upd((n) => { n.files.unshift({ id, name: f.name, typ: 'Foto', groesse: info.groesse, hash: info.hash, echt: true, sensibel: false, links: [['objekt', o.id]], quelle: 'Titelbild', freigabe: 'öffentlich im Exposé', frist: 'mit dem Objekt', ki: false, erstellt: heute(), protokoll: [jetzt() + ' als Titelbild abgelegt'] }); });
+    log(`${o.id}: Titelbild gesetzt`, ['objekte', o.id]);
+    toast('Titelbild verschlüsselt abgelegt');
+  };
+  return (
+    <div className="okopf-bild">
+      <Titelbild o={o} hoehe={120} />
+      <button className="tb-aendern" onClick={() => ref.current.click()}>{o.titelbild ? 'Titelbild ändern' : 'Titelbild hochladen'}</button>
+      <input ref={ref} type="file" accept="image/*" hidden onChange={(ev) => { hochladen(ev.target.files[0]); ev.target.value = ''; }} />
+    </div>
+  );
+}
+
 function Detail({ o, tab0 }) {
   const { s, upd, go, toast, log } = useStore();
   const [tab, setTab] = useState(tab0 || 'daten');
@@ -86,8 +108,9 @@ function Detail({ o, tab0 }) {
   };
   return (
     <div className="col" style={{ gap: 14 }}>
-      <div className="card row wrap sp">
-        <div className="row wrap"><Field label="Status"><Select value={o.status} onChange={statusWechsel} options={STATUS} /></Field>
+      <div className="card row wrap sp okopf">
+        <TitelbildKopf o={o} u={u} />
+        <div className="row wrap grow"><Field label="Status"><Select value={o.status} onChange={statusWechsel} options={STATUS} /></Field>
           <div className="kpi"><span>Preis</span><b>{o.preis ? eur(o.preis) : '–'}</b></div>
           {o.wert && <div className="kpi"><span>Marktwert (Bewertung)</span><b style={{ fontSize: 18 }}>{eur(o.wert.wert)}</b><span>{eur(o.wert.von)}–{eur(o.wert.bis)}</span></div>}
         </div>

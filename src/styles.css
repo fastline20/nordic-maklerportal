@@ -474,3 +474,15 @@ td.mono.hash, .mono.hash { white-space: normal; }
 .ki-option { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13.5px; cursor: pointer; }
 .ki-option:hover { border-color: var(--petrol); }
 .ki-karte h2 { margin: 0; }
+
+/* Titelbild der Objekte */
+.titelbild { position: relative; border-radius: 8px; overflow: hidden; background: #E6F4F5; }
+.titelbild img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tb-hinweis { position: absolute; left: 6px; bottom: 6px; font-size: 10px; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.85); color: #1D1D1B; }
+.tb-liste { margin-bottom: 10px; }
+.okopf { align-items: center; gap: 16px; }
+.okopf-bild { position: relative; width: 180px; flex: 0 0 180px; }
+.tb-aendern { position: absolute; right: 6px; bottom: 6px; font: inherit; font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 0; background: rgba(29,29,27,.78); color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.okopf-bild:hover .tb-aendern, .tb-aendern:focus-visible { opacity: 1; }
+@media (hover: none) { .tb-aendern { opacity: 1; } }
+@media (max-width: 760px) { .okopf-bild { width: 100%; flex-basis: 100%; } .okopf-bild .titelbild { height: 170px !important; } }
