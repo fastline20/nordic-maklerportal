@@ -402,3 +402,33 @@ h3.sub { margin: 16px 0 4px; font-size: 13px; color: var(--petrol-dd); }
   .usig canvas, .tabbar, .mback { display: none !important; }
 }
 .toasts { pointer-events: none; } .toast { pointer-events: auto; }
+.rundgang { width: 100%; aspect-ratio: 16 / 10; border: 0; border-radius: 8px; background: var(--petrol-ll); }
+.rundgang.leer { display: grid; place-content: center; text-align: center; gap: 6px; padding: 16px; color: var(--ink-3); }
+.rundgang.leer span { font-size: 34px; font-weight: 700; color: var(--petrol-d); }
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.ffeld { display: flex; flex-direction: column; gap: 3px; }
+.ffeld .in { flex: 1; min-width: 0; }
+tr.sum td { border-top: 2px solid var(--ink); }
+.kpa-bar { display: flex; height: 16px; border-radius: 4px; overflow: hidden; gap: 2px; background: #fff; }
+.kpa-bar .inv, .kpa-dot.inv { background: #D99A1E; } .kpa-bar .bod, .kpa-dot.bod { background: var(--petrol); } .kpa-bar .geb, .kpa-dot.geb { background: var(--petrol-dd); }
+.kpa-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.mbars { display: flex; flex-direction: column; gap: 6px; }
+.mbar { display: flex; align-items: center; gap: 10px; }
+.mbar-l { flex: 1; height: 12px; background: var(--bg); border-radius: 0 4px 4px 0; }
+.mbar-l span { display: block; height: 100%; background: #A3A8A8; border-radius: 0 4px 4px 0; }
+.mbar.eigen .mbar-l span { background: var(--petrol-d); } .mbar.eigen .small { font-weight: 600; }
+@media (max-width: 760px) { .fgrid { grid-template-columns: 1fr; } .mbar .small.ell { width: 110px !important; } }
+.signkopf { display: flex; gap: 14px; align-items: center; padding: 16px; background: var(--petrol-ll); border-radius: var(--r); }
+.signtext { white-space: pre-wrap; font-family: inherit; font-size: 13px; margin: 0; line-height: 1.6; }
+.hash { word-break: break-all; font-size: 11px; }
+.demo.vtr { background: var(--gelb-l); color: var(--gelb); border: 0; cursor: pointer; font: inherit; font-size: 11px; }
+.zielbar { position: relative; height: 14px; background: var(--bg); border-radius: 7px; margin: 10px 0 6px; }
+.zielbar > span { display: block; height: 100%; background: var(--petrol-d); border-radius: 7px; min-width: 4px; }
+.zielbar > i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); transform: translateX(-1px); }
+.phasen-zahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; margin: 6px 0 10px; }
+.phasen-zahl > div { display: flex; flex-direction: column; gap: 2px; }
+.phasen-zahl b { font-size: 22px; color: var(--petrol-dd); line-height: 1.1; }
+.phasen-zahl span { font-size: 12px; color: var(--ink-3); }
+/* Dokumente (Rechnung, Prüfprotokoll) umbrechen statt seitlich scrollen */
+@media (max-width: 760px) { table.t.doc { display: table; } table.t.doc td { white-space: normal; } table.t.doc th { white-space: normal; } }
+td.mono.hash, .mono.hash { white-space: normal; }

@@ -31,7 +31,7 @@ function FotoKnopf({ wert, set, label = 'Foto' }) {
   );
 }
 
-function Unterschrift({ wert, set, name }) {
+export function Unterschrift({ wert, set, name }) {
   const c = useRef(), zeichnet = useRef(false), leer = useRef(true);
   useEffect(() => {
     const cv = c.current; const r = cv.getBoundingClientRect(); const d = devicePixelRatio || 1;

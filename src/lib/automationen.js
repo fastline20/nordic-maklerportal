@@ -29,9 +29,11 @@ const REGELN = {
       if (!th.contactId || !th.objektId || !erste || erste.dir !== 'in' || nn.some((n) => n.dir === 'out')) continue;
       const o = s.objects.find((x) => x.id === th.objektId); const c = kontakt(s, th.contactId);
       if (!o || !c || !['Interessent', 'Suchkunde'].includes(c.typ)) continue;
-      const slots = freieFenster(s.events, addTage(h, 1), { tage: 4, dauer: 45 }).slice(0, 3);
+      const v = s.settings?.vertretung;
+      const weg = v?.aktiv && h >= v.von && h <= v.bis;
+      const slots = freieFenster(s.events, addTage(weg ? v.bis : h, 1), { tage: 4, dauer: 45 }).slice(0, 3);
       out.push({ ref: 'anfrage:' + th.id, kanal: erste.kanal === 'WhatsApp' ? 'WhatsApp' : 'Mail', an: c.id, objektId: o.id, betreff: `Ihr Interesse an ${o.titel} in ${o.ort}`,
-        text: `Guten Tag ${c.name.replace(/^(Dr\.\s*)?/, '$1')},\n\nvielen Dank für Ihre Anfrage zu ${o.titel} in ${o.ort}. Anbei das Exposé mit Widerrufsbelehrung.\n\nFür eine Besichtigung hätte ich diese Zeiten frei:\n${slots.map((x) => `• ${dTag(x.tag)} ab ${x.von} Uhr`).join('\n')}\n\nPasst Ihnen davon etwas? Dann trage ich Sie gleich ein.\n\nViele Grüße\nNele Nordic Immobilien` });
+        text: `Guten Tag ${c.name.replace(/^(Dr\.\s*)?/, '$1')},\n\nvielen Dank für Ihre Anfrage zu ${o.titel} in ${o.ort}. Anbei das Exposé mit Widerrufsbelehrung.\n\n${weg ? 'Ich bin bis zum ' + new Date(v.bis + 'T12:00').toLocaleDateString('de-DE') + ' im Urlaub; danach hätte ich diese Zeiten frei:' : 'Für eine Besichtigung hätte ich diese Zeiten frei:'}\n${slots.map((x) => `• ${dTag(x.tag)} ab ${x.von} Uhr`).join('\n')}\n\nPasst Ihnen davon etwas? Dann trage ich Sie gleich ein.\n\nViele Grüße\nNele Nordic Immobilien` });
     }
     return out;
   },

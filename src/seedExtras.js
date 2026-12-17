@@ -4,10 +4,17 @@
 import { heute, addTage } from './seed.js';
 import { AUTOMATIONEN } from './lib/automationen.js';
 
-export const EXTRAS_VERSION = 1;
+export const EXTRAS_VERSION = 2;
 
 export function ergaenze(s) {
   if (!s || s.extras >= EXTRAS_VERSION) return s;
+  if (!(s.extras >= 1)) stufe1(s);
+  if (!(s.extras >= 2)) stufe2(s);
+  s.extras = EXTRAS_VERSION;
+  return s;
+}
+
+function stufe1(s) {
   const h = heute();
   const vor = (n) => addTage(h, -n);
   const bis = (n) => addTage(h, n);
@@ -83,6 +90,70 @@ export function ergaenze(s) {
   s.settings.buero ||= { name: 'Büro Kiel', lat: 54.3233, lng: 10.1228 };
   s.settings.kmPauschale ??= 0.3;
   s.settings.bewertungsLink ||= 'https://g.page/r/[Nordic-Bewertungslink]';
-  s.extras = EXTRAS_VERSION;
-  return s;
+  s.extras = 1;
+}
+
+// Runde 6: Rundgang, Mitbewerber, Signaturen, Rechnungen, Ziele, Vertretung, Datenschutz, Wissensbasis
+function stufe2(s) {
+  const h = heute();
+  const vor = (n) => addTage(h, -n);
+  const bis = (n) => addTage(h, n);
+  const objekt = (id) => s.objects.find((o) => o.id === id);
+
+  // 360°-Rundgang mit personalisierten Links (Muster)
+  const o42 = objekt('NI-1042');
+  if (o42 && !o42.rundgang) o42.rundgang = { anbieter: 'Ogulo', url: '', aufrufe: [
+    { contactId: 'c1', datum: vor(6), minuten: 14, raeume: 11 }, { contactId: 'c1', datum: vor(2), minuten: 9, raeume: 7 },
+    { contactId: 'c13', datum: vor(5), minuten: 3, raeume: 4 }, { contactId: 'c4', datum: vor(4), minuten: 7, raeume: 9 },
+    { contactId: null, datum: vor(3), minuten: 2, raeume: 3 }, { contactId: null, datum: vor(1), minuten: 5, raeume: 6 }] };
+  const o38 = objekt('NI-1038');
+  if (o38 && !o38.rundgang) o38.rundgang = { anbieter: 'Matterport', url: '', aufrufe: [{ contactId: 'c2', datum: vor(8), minuten: 11, raeume: 6 }, { contactId: null, datum: vor(2), minuten: 4, raeume: 3 }] };
+
+  // Mitbewerber im Umkreis (Muster; im Echtbetrieb aus einer lizenzierten Marktdatenquelle)
+  s.mitbewerber ||= [
+    { id: 'm1', objektId: 'NI-1042', titel: 'EFH mit Garten', ort: 'Eckernförde-Borby', km: 1.8, wf: 136, zimmer: 5, baujahr: 1998, preis: 519000, start: vor(64), senkungen: [{ datum: vor(30), von: 559000 }], anbieter: 'Makler A' },
+    { id: 'm2', objektId: 'NI-1042', titel: 'Haus nahe Strand', ort: 'Eckernförde', km: 1.1, wf: 150, zimmer: 5, baujahr: 2004, preis: 598000, start: vor(41), senkungen: [], anbieter: 'privat' },
+    { id: 'm3', objektId: 'NI-1042', titel: 'Einfamilienhaus, ruhige Lage', ort: 'Altenhof', km: 4.6, wf: 128, zimmer: 4, baujahr: 1985, preis: 455000, start: vor(112), senkungen: [{ datum: vor(70), von: 495000 }, { datum: vor(21), von: 475000 }], anbieter: 'Makler B' },
+    { id: 'm4', objektId: 'NI-1042', titel: 'Neubau-Stadthaus', ort: 'Eckernförde', km: 2.3, wf: 140, zimmer: 5, baujahr: 2023, preis: 689000, start: vor(18), senkungen: [], anbieter: 'Bauträger' },
+    { id: 'm5', objektId: 'NI-1038', titel: 'Altbau 3 Zimmer, Balkon', ort: 'Kiel-Düsternbrook', km: 0.6, wf: 88, zimmer: 3, baujahr: 1910, preis: 409000, start: vor(52), senkungen: [{ datum: vor(14), von: 429000 }], anbieter: 'Makler C' },
+    { id: 'm6', objektId: 'NI-1038', titel: 'Wohnung mit Fördeblick', ort: 'Kiel-Blücherplatz', km: 1.4, wf: 102, zimmer: 3, baujahr: 1928, preis: 465000, start: vor(23), senkungen: [], anbieter: 'Makler A' },
+    { id: 'm7', objektId: 'NI-1038', titel: 'Gründerzeit, saniert', ort: 'Kiel-Schreventeich', km: 2.2, wf: 94, zimmer: 3, baujahr: 1905, preis: 389000, start: vor(88), senkungen: [{ datum: vor(40), von: 419000 }], anbieter: 'privat' }
+  ];
+
+  // Phasenverlauf für die Pipeline-Analyse
+  const phasen = { 'NI-1022': [['Akquise', vor(470)], ['Aufbereitung', vor(452)], ['Vermarktung', vor(425)], ['Besichtigung', vor(410)], ['Reserviert', vor(392)], ['Notar', vor(380)], ['Verkauft', vor(360)]],
+    'NI-1031': [['Akquise', vor(130)], ['Aufbereitung', vor(105)], ['Vermarktung', vor(80)], ['Besichtigung', vor(62)], ['Reserviert', vor(20)], ['Notar', vor(6)]],
+    'NI-1042': [['Akquise', vor(48)], ['Aufbereitung', vor(36)], ['Vermarktung', vor(22)]],
+    'NI-1038': [['Akquise', vor(60)], ['Aufbereitung', vor(47)], ['Vermarktung', vor(35)], ['Besichtigung', vor(12)]],
+    'NI-1049': [['Akquise', vor(20)], ['Aufbereitung', vor(4)]], 'NI-1045': [['Akquise', vor(30)], ['Aufbereitung', vor(10)]], 'NI-1047': [['Akquise', vor(2)]] };
+  const herkunft = { 'NI-1022': 'Empfehlung', 'NI-1031': 'Website-Bewertung', 'NI-1042': 'Empfehlung', 'NI-1038': 'Bestandskunde', 'NI-1049': 'Website-Bewertung', 'NI-1045': 'Netzwerk', 'NI-1047': 'Website-Bewertung' };
+  for (const o of s.objects) { if (!o.phasen && phasen[o.id]) o.phasen = phasen[o.id].map(([p, d]) => ({ phase: p, ab: d })); if (!o.herkunft && herkunft[o.id]) o.herkunft = herkunft[o.id]; }
+  s.bewertungsAnfragen ||= { jahr: Number(h.slice(0, 4)), anzahl: 19, auftraege: 7 };
+  s.settings.ziele ||= { jahr: Number(h.slice(0, 4)), provision: 120000, abschluesse: 8 };
+
+  // Rechnungen (NI-1022 bezahlt im Vorjahr)
+  s.rechnungen ||= [
+    { id: 'r1', nr: `NI-RE-${Number(h.slice(0, 4)) - 1}-007`, objektId: 'NI-1022', an: 'c24', seite: 'Verkäufer', netto: Math.round(498000 * 0.03), datum: vor(360), faellig: vor(346), bezahlt: vor(350), status: 'bezahlt' },
+    { id: 'r2', nr: `NI-RE-${Number(h.slice(0, 4)) - 1}-008`, objektId: 'NI-1022', an: 'c23', seite: 'Käufer', netto: Math.round(498000 * 0.03), datum: vor(360), faellig: vor(346), bezahlt: vor(341), status: 'bezahlt' }
+  ];
+
+  // E-Signaturen (Ablauf nach Vorbild FASTLINE Sign)
+  s.signaturen ||= [
+    { id: 'sg1', dokument: 'Maklervertrag', objektId: 'NI-1047', an: 'c3', status: 'versendet', erstellt: vor(1), gueltigBis: bis(13), token: 'demo-sg1', code: null, protokoll: [{ t: vor(1) + ' 16:02', text: 'Anfrage angelegt, Einladung freigegeben' }] }
+  ];
+
+  // Vertretung, Datenschutz, Wissensbasis
+  s.settings.vertretung ||= { aktiv: false, von: bis(7), bis: bis(14), vertreter: '', text: 'Ich bin vom {von} bis {bis} im Urlaub. Ihre Nachricht ist angekommen; ich melde mich direkt nach meiner Rückkehr. In dringenden Fällen erreichen Sie {vertreter}.' };
+  for (const c of s.contacts) { if (c.werbung && !c.einwilligung) c.einwilligung = { datum: vor(30 + (c.id.charCodeAt(c.id.length - 1) % 9) * 40), quelle: c.quelle || 'persönlich', wortlaut: 'Infos zu passenden Immobilien per Mail und WhatsApp' }; c.letzterKontakt ||= vor(c.typ === 'Interessent' && c.status === 'Archiv' ? 780 : 20); }
+  s.dsgvo ||= { anfragen: [], geloescht: [] };
+  s.wissen ||= [
+    { id: 'w1', art: 'Textbaustein', titel: 'Besichtigung anbieten', stichworte: 'besichtigung termin', text: 'Gern zeige ich Ihnen das Objekt persönlich. Passt Ihnen einer dieser Termine: {termine}? Bitte bringen Sie, wenn vorhanden, eine Finanzierungsbestätigung mit.' },
+    { id: 'w2', art: 'Standardantwort', titel: 'Ist das Objekt noch frei?', stichworte: 'noch frei verfügbar zu haben', text: 'Ja, das Objekt ist noch verfügbar. Es gibt bereits mehrere Interessenten; für eine Besichtigung melden Sie sich am besten bald.' },
+    { id: 'w3', art: 'Standardantwort', titel: 'Provision', stichworte: 'provision courtage makler kosten', text: 'Die Provision beträgt 3,57 % inkl. USt und wird nach § 656c BGB zu gleichen Teilen von Käufer und Verkäufer getragen. Sie ist mit Beurkundung des Kaufvertrags fällig.' },
+    { id: 'w4', art: 'Standardantwort', titel: 'Energieausweis', stichworte: 'energieausweis energie heizung', text: 'Der Energieausweis liegt vor und ist im Exposé abgebildet. Gern schicke ich Ihnen eine Kopie.' },
+    { id: 'w5', art: 'Handwerker', titel: 'Elektro Hansen (Muster)', stichworte: 'elektriker elektro strom', text: 'Zuverlässig, kurzfristig, Raum Eckernförde. Tel. +49 4351 0000060' },
+    { id: 'w6', art: 'Handwerker', titel: 'Malerbetrieb Storm (Muster)', stichworte: 'maler streichen renovieren', text: 'Für schnelle Auffrischung vor Fotos, Raum Kiel und Rendsburg. Tel. +49 431 0000061' },
+    { id: 'w7', art: 'Notiz', titel: 'Gutachter je Fall', stichworte: 'gutachter sachverständiger', text: 'Bei Erbfällen und Scheidung Gutachter nach § 194 BauGB empfehlen; Kontakte im Netzwerk erfragen.' }
+  ];
+  s.extras = 2;
 }

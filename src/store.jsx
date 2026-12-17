@@ -77,6 +77,8 @@ export function StoreProvider({ children }) {
         th.nachrichten.push({ id: uid('n'), kanal: e.kanal, dir: 'out', zeit: jetzt(), text: (e.kanal === 'Mail' ? e.betreff + '\n\n' : '') + e.text, simuliert: true });
         if (e.aktion?.art === 'angebot') (n.angebote ||= []).push(e.aktion.contactId + ':' + e.aktion.objektId);
         if (e.aktion?.art === 'erinnerung') { const ev = n.events.find((x) => x.id === e.aktion.eventId); if (ev) ev.erinnert = true; }
+        if (e.aktion?.art === 'signatur') { const sg = (n.signaturen || []).find((x) => x.id === e.aktion.id); if (sg && sg.status === 'angelegt') { sg.status = 'versendet'; sg.protokoll.push({ t: jetzt(), text: 'Einladung versendet (simuliert)' }); } }
+        if (e.aktion?.art === 'rechnung') { const r = (n.rechnungen || []).find((x) => x.id === e.aktion.id); if (r && !r.versendet) r.versendet = heute(); }
       }
       n.aktivitaeten.unshift({ t: jetzt(), text: 'Freigegeben: ' + e.betreff + (e.typ === 'aufgabe' ? '' : ' (Versand simuliert)'), ref: e.an ? ['kommunikation', n.threads.find((t) => t.contactId === e.an)?.id] : null });
     });

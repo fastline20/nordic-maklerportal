@@ -90,7 +90,7 @@ function Detail({ o, tab0 }) {
           <div className="kpi"><span>Preis</span><b>{o.preis ? eur(o.preis) : '–'}</b></div>
           {o.wert && <div className="kpi"><span>Marktwert (Bewertung)</span><b style={{ fontSize: 18 }}>{eur(o.wert.wert)}</b><span>{eur(o.wert.von)}–{eur(o.wert.bis)}</span></div>}
         </div>
-        <div className="row wrap"><Btn onClick={() => go('wertermittlung', s.bewertungen[o.id] ? o.id : undefined)}>€ Wertermittlung</Btn><Btn onClick={() => go('expose', o.id)}>✎ Exposé</Btn><Btn onClick={() => go('suchkunden', o.id)}>⌕ Suchkunden</Btn><Btn onClick={() => go('preisgespraech', o.id)}>Preisgespräch</Btn><Btn onClick={() => go('cockpit', o.id)}>Verkäufer-Cockpit</Btn>{['Reserviert', 'Notar', 'Verkauft'].includes(o.status) && <><Btn onClick={() => go('abschluss', o.id)}>Notar und Fristen</Btn><Btn onClick={() => go('uebergabe', o.id)}>Übergabe</Btn></>}<Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn></div>
+        <div className="row wrap"><Btn onClick={() => go('wertermittlung', s.bewertungen[o.id] ? o.id : undefined)}>€ Wertermittlung</Btn><Btn onClick={() => go('expose', o.id)}>✎ Exposé</Btn><Btn onClick={() => go('suchkunden', o.id)}>⌕ Suchkunden</Btn><Btn onClick={() => go('preisgespraech', o.id)}>Preisgespräch</Btn><Btn onClick={() => go('mitbewerber', o.id)}>Mitbewerber</Btn><Btn onClick={() => go('finanzierung', o.id)}>Finanzierung und Nebenkosten</Btn><Btn onClick={() => go('cockpit', o.id)}>Verkäufer-Cockpit</Btn>{['Reserviert', 'Notar', 'Verkauft'].includes(o.status) && <><Btn onClick={() => go('abschluss', o.id)}>Notar und Fristen</Btn><Btn onClick={() => go('uebergabe', o.id)}>Übergabe</Btn></>}<Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn></div>
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[['daten', 'Daten'], ['vermarktung', 'Vermarktung'], ['beteiligte', `Beteiligte und Bedingungen (${o.beteiligte.length})`], ['unterlagen', `Unterlagen (${unterlagenAmpel(o, heute()).vor}/${unterlagenAmpel(o, heute()).gesamt})`], ['dateien', 'Dateien'], ['aufgaben', 'Aufgaben']]} />
       {tab === 'daten' && (
@@ -126,6 +126,7 @@ function Detail({ o, tab0 }) {
           </div>
         </div>
       )}
+      {tab === 'vermarktung' && <Rundgang o={o} />}
       {tab === 'beteiligte' && <Beteiligte o={o} u={u} />}
       {tab === 'unterlagen' && <Unterlagen o={o} />}
       {tab === 'dateien' && <ObjDateien o={o} />}
@@ -214,6 +215,38 @@ function Unterlagen({ o }) {
           {z.status !== 'liegt vor' && <Btn sm onClick={() => anfordern(z)}>{z.status === 'angefordert' ? 'Erinnern' : 'Anfordern'}</Btn>}
           {z.status !== 'liegt vor' ? <Btn sm p onClick={() => setU(z.name, { status: 'liegt vor', datum: h })}>Liegt vor</Btn> : <Btn sm ghost onClick={() => setU(z.name, { status: 'fehlt' })}>zurück</Btn>}
         </div>))}</div>
+    </div>
+  );
+}
+
+// 360°-Rundgang: Einbindung und wer wie lange geschaut hat (über persönliche Links)
+const ANBIETER = ['Ogulo', 'Matterport', 'Giraffe360', 'anderer'];
+function Rundgang({ o }) {
+  const { s, upd, toast } = useStore();
+  const r = o.rundgang || { anbieter: 'Ogulo', url: '', aufrufe: [] };
+  const setR = (fn) => upd((n) => { const ob = n.objects.find((x) => x.id === o.id); ob.rundgang ||= { anbieter: 'Ogulo', url: '', aufrufe: [] }; fn(ob.rundgang); });
+  const gueltig = /^https:\/\/[^\s]+$/.test(r.url || '');
+  const jePerson = {};
+  for (const a of r.aufrufe) { const k = a.contactId || 'anonym'; const x = (jePerson[k] ||= { besuche: 0, minuten: 0, raeume: 0, zuletzt: '' }); x.besuche++; x.minuten += a.minuten; x.raeume = Math.max(x.raeume, a.raeume); if (a.datum > x.zuletzt) x.zuletzt = a.datum; }
+  const interessenten = [...new Set([...s.threads.filter((t) => t.objektId === o.id).map((t) => t.contactId), ...s.events.filter((e) => e.objektId === o.id).flatMap((e) => e.teilnehmer || [])])].filter(Boolean).map((id) => kontakt(s, id)).filter((c) => c && ['Interessent', 'Suchkunde'].includes(c.typ));
+  const senden = (c) => {
+    upd((n) => neuerEntwurf(n, { auto: 'anfrage', ref: `rundgang:${o.id}:${c.id}`, kanal: 'WhatsApp', an: c.id, objektId: o.id, betreff: `360°-Rundgang ${o.titel}`, text: `Hallo ${c.name.split(' ')[0]}, hier können Sie ${o.titel} vorab virtuell besichtigen: ${r.url || 'https://[rundgang-link]'}?v=${o.id.toLowerCase()}-${c.id}\nDer Link ist persönlich für Sie. Viele Grüße, Nele` }));
+    toast('Persönlicher Link liegt als Entwurf unter „Freigaben“');
+  };
+  return (
+    <div className="g2">
+      <div className="card col"><h2 style={{ margin: 0 }}>360°-Rundgang</h2>
+        <div className="row wrap"><Select value={r.anbieter} onChange={(v) => setR((x) => { x.anbieter = v; })} options={ANBIETER} /><input className="in" style={{ flex: 1, minWidth: 180 }} value={r.url} onChange={(e) => setR((x) => { x.url = e.target.value.trim(); })} placeholder="https://… Link zum Rundgang" /></div>
+        {gueltig ? <iframe title="360°-Rundgang" src={r.url} className="rundgang" sandbox="allow-scripts allow-same-origin allow-popups" referrerPolicy="no-referrer" allow="fullscreen; xr-spatial-tracking" />
+          : <div className="rundgang leer"><span>360°</span><div className="small">Link des Anbieters eintragen, dann erscheint der Rundgang hier eingebettet.</div></div>}
+        <div className="tiny muted">Jeder Interessent bekommt einen persönlichen Link; so sieht der Anbieter, wer wie lange geschaut hat. Im Prototyp sind die Zahlen Muster.</div>
+      </div>
+      <div className="card col"><h2 style={{ margin: 0 }}>Wer hat geschaut</h2>
+        {Object.keys(jePerson).length ? <table className="t"><thead><tr><th>Person</th><th className="right">Besuche</th><th className="right">Minuten</th><th className="right">Räume</th><th className="right">zuletzt</th></tr></thead><tbody>
+          {Object.entries(jePerson).sort((a, b) => b[1].minuten - a[1].minuten).map(([k, x]) => <tr key={k}><td>{k === 'anonym' ? <span className="muted">ohne persönlichen Link</span> : kontakt(s, k)?.name}</td><td className="right mono">{x.besuche}</td><td className="right mono">{x.minuten}</td><td className="right mono">{x.raeume}</td><td className="right mono">{new Date(x.zuletzt + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}</td></tr>)}
+        </tbody></table> : <div className="small muted">Noch keine Aufrufe.</div>}
+        {interessenten.length > 0 && <div><div className="small muted" style={{ marginBottom: 4 }}>Link schicken</div><div className="row wrap">{interessenten.map((c) => <Btn sm key={c.id} onClick={() => senden(c)}>{c.name}</Btn>)}</div></div>}
+      </div>
     </div>
   );
 }

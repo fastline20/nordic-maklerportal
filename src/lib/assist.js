@@ -1,6 +1,7 @@
 // Regelbasierte Assistentin für den Prototyp. Im Echtbetrieb übernimmt das Sonnet mit Werkzeugen;
 // jede Änderung bleibt ein Entwurf, bis Nele bestätigt.
 import { heute, addTage } from '../seed.js';
+import { findeWissen } from './runde6.js';
 
 const TAGE = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
 
@@ -98,6 +99,9 @@ export function verstehe(text, s) {
   if (c) return { antwort: `${c.name}: ${c.typ}, Status ${c.status}. ${c.phones[0] ? 'Telefon ' + c.phones[0] + '. ' : ''}${c.notizen || ''}`, link: ['kontakte', c.id] };
   const o = objektAus(s, text);
   if (o) return { antwort: `${o.id} ${o.titel}, ${o.ort}: Status ${o.status}${o.preis ? ', ' + o.preis.toLocaleString('de-DE') + ' €' : ''}.`, link: ['objekte', o.id] };
+
+  const w = findeWissen(s.wissen, text);
+  if (w) return { antwort: `Aus der Wissensbasis (${w.art}, „${w.titel}“):\n${w.text}`, link: ['wissen'] };
 
   return { antwort: 'Das kann ich im Prototyp noch nicht. Versuche zum Beispiel:\n• „Was steht heute an?“\n• „Aufgabe: Grundbuchauszug NI-1047 anfordern bis Freitag“\n• „Termin morgen 14 Uhr Besichtigung NI-1042 mit Möller“\n• „Notiz zu Jansen: möchte bis Januar verkaufen“\n• „Wer passt zu NI-1042?“' };
 }

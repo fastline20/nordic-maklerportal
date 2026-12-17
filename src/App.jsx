@@ -26,6 +26,14 @@ import Preisgespraech from './pages/Preisgespraech.jsx';
 import Empfehlungen from './pages/Empfehlungen.jsx';
 import Radar from './pages/Radar.jsx';
 import Fahrtenbuch from './pages/Fahrtenbuch.jsx';
+import Finanzierung from './pages/Finanzierung.jsx';
+import Mitbewerber from './pages/Mitbewerber.jsx';
+import Signatur from './pages/Signatur.jsx';
+import Rechnungen from './pages/Rechnungen.jsx';
+import Pipeline from './pages/Pipeline.jsx';
+import Vertretung from './pages/Vertretung.jsx';
+import Datenschutz from './pages/Datenschutz.jsx';
+import Wissen from './pages/Wissen.jsx';
 
 const NAV = [
   ['Arbeit'],
@@ -38,6 +46,7 @@ const NAV = [
   ['besichtigung', 'Besichtigungen', '◉', Besichtigung],
   ['uebergabe', 'Übergaben', '⚿', Uebergabe],
   ['abschluss', 'Fristen und Notar', '§', Abschluss],
+  ['unterschriften', 'Unterschriften', '✍', Signatur],
   ['Bestand'],
   ['kontakte', 'Kontakte und Parteien', '☺', Kontakte],
   ['suchkunden', 'Suchkunden', '⌕', Suchkunden],
@@ -47,10 +56,18 @@ const NAV = [
   ['Wachstum'],
   ['radar', 'Akquise-Radar', '⌖', Radar],
   ['empfehlungen', 'Empfehlungen', '★', Empfehlungen],
+  ['mitbewerber', 'Mitbewerber', '⇅', Mitbewerber],
+  ['pipeline', 'Ziele und Pipeline', '◔', Pipeline],
+  ['Büro'],
+  ['rechnungen', 'Rechnungen', '₠', Rechnungen],
   ['fahrtenbuch', 'Kilometerbuch', '⛟', Fahrtenbuch],
+  ['datenschutz', 'Datenschutz', '⛨', Datenschutz],
+  ['vertretung', 'Urlaub und Vertretung', '☂', Vertretung],
   ['Werkzeuge'],
   ['wertermittlung', 'Wertermittlung', '€', Wertermittlung],
   ['expose', 'Exposé-Studio', '✎', Expose],
+  ['finanzierung', 'Finanzierung', '%', Finanzierung],
+  ['wissen', 'Wissensbasis', '❏', Wissen],
   ['ki', 'KI-Lösungen', '✦', KI],
   ['einstellungen', 'Einstellungen', '⚙', Einstellungen],
   // ohne eigenen Menüpunkt, erreichbar aus dem Objekt (5. Feld: versteckt, 6.: Menüpunkt, der leuchtet)
@@ -179,7 +196,7 @@ export default function App() {
         </div>
       </aside>
       <main className="main">
-        <div className="top"><div className="mlogo" aria-hidden>N</div><Suche /><span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
+        <div className="top"><div className="mlogo" aria-hidden>N</div><Suche />{s.settings.vertretung?.aktiv && <button className="demo vtr" onClick={() => go('vertretung')}>Urlaub bis {new Date(s.settings.vertretung.bis + 'T12:00').toLocaleDateString('de-DE')}</button>}<span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
         <Seite key={eintrag[0]} />
       </main>
       <MobilNav aktiv={aktiv} zaehler={zaehler} abmelden={abmelden} />

@@ -18,7 +18,7 @@ export default function Fahrtenbuch() {
   const csv = () => {
     const z = [['Datum', 'Start', 'Ziele', 'km', 'Fahrzeit (Min.)', 'Pauschale (€)'], ...fb.fahrten.map((f) => [f.datum, s.settings.buero.name, f.ziele.join(' / '), String(f.km).replace('.', ','), f.minuten, (f.km * fb.pauschale).toFixed(2).replace('.', ',')])];
     const blob = new Blob(['\ufeff' + z.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fahrtenbuch-${ym}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fahrtenbuch-${ym}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   return (
     <div className="page">
