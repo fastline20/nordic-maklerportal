@@ -3,7 +3,7 @@ import { useStore, uid, jetzt } from '../store.jsx';
 import { Btn, Field, Input, Select, Area, Check, Modal, Tabs, Seg, Tag, eur, num } from '../ui.jsx';
 import { bewerten, sensitivitaet, residualwert, NHK, GEBAEUDETEILE, MODERNISIERUNG, modGrad, QUELLEN, restnutzungsdauer } from '../lib/wert.js';
 import { brwRaster } from '../lib/markt.js';
-import { Bruecke, Histogramm, Tornado, Linie, Wertspanne, rampe } from '../charts.jsx';
+import { Bruecke, Histogramm, Tornado, Linie, rampe } from '../charts.jsx';
 import { infrastruktur, naechsteJeArt, lagePunkte, gehMinuten, preisflaeche, distanzM, DANORD_BORIS } from '../lib/geo.js';
 import Karte from './Karte.jsx';
 
@@ -160,7 +160,7 @@ function Haus({ id, o }) {
               <Btn p onClick={() => setTab('bericht')}>Bericht erstellen</Btn>
             </div>
           </div>
-          <Wertspanne werte={verfahrenListe} von={r.von} bis={r.bis} ergebnis={r.verkehrswert} />
+          <Zusammensetzung verfahren={verfahrenListe} r={r} zuVerfahren={zuVerfahren} />
           <div className="vkarten">
             {verfahrenListe.map((v) => (
               <button key={v.k} className="vkarte" onClick={() => zuVerfahren(v.k)}>
@@ -696,6 +696,43 @@ function Residual({ id, o }) {
         </div>
         <ResidualLage o={o} />
       </div>
+    </div>
+  );
+}
+
+// So entsteht der Marktwert: jedes Verfahren mal seinem Gewicht, dann Rechte und Lasten, dann gerundet
+// (Fast, 17.12.2026: die frühere Grafik mit Punkten auf einer Euro-Achse war nicht verständlich)
+const FARBE = { vgl: '#14555C', sach: '#008FA3', ertrag: '#8FD3DB' };
+function Zusammensetzung({ verfahren, r, zuVerfahren }) {
+  const r100 = (v) => Math.round(v / 100) * 100;
+  const zeilen = verfahren.map((v) => ({ ...v, anteil: r100(v.wert * v.gewicht / 100) }));
+  const gewichtet = zeilen.reduce((a, z) => a + z.anteil, 0);
+  const bog = r100(r.bogSumme);
+  const rundung = r.verkehrswert - gewichtet - bog;
+  const sp = Math.round(r.spanne * 100);
+  return (
+    <div className="zus">
+      <h3>So entsteht der Marktwert</h3>
+      <div className="zus-bar" role="img" aria-label={zeilen.map((z) => `${z.label} ${z.gewicht} %`).join(', ')}>
+        {zeilen.filter((z) => z.anteil > 0).map((z) => (
+          <button key={z.k} style={{ flexGrow: z.anteil, background: FARBE[z.k], color: z.k === 'ertrag' ? '#0E3B40' : '#fff' }} onClick={() => zuVerfahren(z.k)} title={`${z.label}: ${eur(z.anteil)}`}>
+            <span>{z.gewicht >= 25 ? `${z.label} ${z.gewicht} %` : `${z.gewicht} %`}</span>
+          </button>
+        ))}
+      </div>
+      <div className="zus-t">
+        {zeilen.map((z) => (
+          <div key={z.k} className="zus-z">
+            <span className="zus-l"><i style={{ background: FARBE[z.k] }} />{z.label}</span>
+            <span className="zus-r">{eur(z.wert)}</span><span className="zus-x">× {z.gewicht} %</span><span className="zus-e">{eur(z.anteil)}</span>
+          </div>
+        ))}
+        <div className="zus-z sum"><span className="zus-l">Gewichteter Wert</span><span /><span /><span className="zus-e">{eur(gewichtet)}</span></div>
+        {bog !== 0 && <div className="zus-z"><span className="zus-l">Rechte, Lasten, Mängel{r.bog.length ? <small>{r.bog.map((b) => b.label).join(', ')}</small> : null}</span><span /><span /><span className="zus-e">{bog > 0 ? '+ ' : '− '}{eur(Math.abs(bog))}</span></div>}
+        {rundung !== 0 && <div className="zus-z"><span className="zus-l">Rundung auf volle 1.000 €</span><span /><span /><span className="zus-e">{rundung > 0 ? '+ ' : '− '}{eur(Math.abs(rundung))}</span></div>}
+        <div className="zus-z end"><span className="zus-l">Marktwert</span><span /><span /><span className="zus-e">{eur(r.verkehrswert)}</span></div>
+      </div>
+      <p className="zus-n">Realistischer Verkaufspreis: <b style={{ whiteSpace: 'nowrap' }}>{eur(r.von)} bis {eur(r.bis)}</b>. Die Spanne beträgt ±{sp} %, {r.streuung > 0.05 ? `weil die drei Verfahren bis zu ${Math.round(r.streuung * 100)} % auseinanderliegen.` : 'weil die drei Verfahren eng beieinanderliegen.'} Ein Klick auf ein Verfahren zeigt seine Herleitung.</p>
     </div>
   );
 }

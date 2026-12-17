@@ -444,3 +444,21 @@ td.mono.hash, .mono.hash { white-space: normal; }
 .flagcard { box-shadow: inset 0 4px 0 var(--rot); }
 .flagbar { margin: -4px 0 -4px; color: var(--rot); font-weight: 600; font-size: 13px; }
 .flagbar .small { font-weight: 400; color: var(--ink-2); }
+
+/* So entsteht der Marktwert (ersetzt die Wertspanne-Grafik, 17.12.2026) */
+.zus { margin: 18px 0 6px; }
+.zus h3 { font-size: 15px; margin: 0 0 10px; }
+.zus-bar { display: flex; gap: 2px; height: 34px; border-radius: 8px; overflow: hidden; }
+.zus-bar button { flex-basis: 0; min-width: 0; border: 0; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; padding: 0 10px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zus-bar button:hover { filter: brightness(1.08); }
+.zus-t { margin-top: 12px; max-width: 640px; }
+.zus-z { display: grid; grid-template-columns: 1fr 110px 72px 110px; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.zus-l { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.zus-l i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; align-self: center; }
+.zus-l small { flex-basis: 100%; color: var(--ink-3); font-size: 12px; }
+.zus-r, .zus-e { text-align: right; font-variant-numeric: tabular-nums; }
+.zus-x { color: var(--ink-3); text-align: right; }
+.zus-z.sum { font-weight: 600; }
+.zus-z.end { border-bottom: 0; border-top: 2px solid var(--ink); font-weight: 700; font-size: 16px; }
+.zus-n { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; max-width: 640px; }
+@media (max-width: 560px) { .zus-z { grid-template-columns: 1fr auto auto auto; font-size: 12.5px; gap: 6px; } .zus-z.end { font-size: 14px; } .zus-bar button { font-size: 11px; padding: 0 6px; } }
