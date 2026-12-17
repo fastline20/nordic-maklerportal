@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useStore, kontakt, uid, jetzt } from '../store.jsx';
 import { Btn, PageHead, Tag, eur, num, tagLabel, Modal, Check, Area } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
+import { alleFristen } from '../lib/extras.js';
 import { provisionsPrognose, freieFenster, wartetAufAntwort, offeneTreffer, objektHinweise, aussenTermine, wetterBewertung, CHANCE } from '../lib/dashboard.js';
 
 // Widgets der Übersicht: Schlüssel, Titel, kurze Beschreibung für „Anpassen“.
 const WIDGETS = [
   ['heute', 'Heute, Aufgaben, Posteingang', 'Termine des Tages, fällige Aufgaben und ungelesene Nachrichten'],
+  ['freigaben', 'Zur Freigabe', 'Entwürfe der Automationen, die auf Ihr Ja warten'],
+  ['fristen', 'Fristen', 'Reservierung, Finanzierung, Notar und Übergabe; dringende zuerst'],
   ['woche', 'Diese Woche', 'Die nächsten sieben Tage auf einen Blick'],
   ['wetter', 'Wetter für Außentermine', 'Vorhersage des Deutschen Wetterdienstes zu Besichtigungen, Bewertungen und Shootings'],
   ['fenster', 'Freie Zeitfenster', 'Lücken im Kalender für Besichtigungen, zum Kopieren in eine Nachricht'],
@@ -68,6 +71,8 @@ export default function Uebersicht() {
       {an('woche') && <Woche />}
 
       <div className="dgrid">
+        {an('freigaben') && <Freigaben />}
+        {an('fristen') && <Fristen />}
         {an('wetter') && <Wetter />}
         {an('fenster') && <Fenster />}
         {an('antwort') && <Antwort />}
@@ -302,5 +307,30 @@ function IndexKurve({ punkte, bisAmtlich }) {
       {hov != null && <g><line x1={x(hov)} x2={x(hov)} y1={T} y2={H - B} stroke="#A3A8A8" /><circle cx={x(hov)} cy={y(punkte[hov][1])} r="4" fill="#1F6F77" stroke="#fff" strokeWidth="2" />
         <text x={Math.min(W - R - 2, x(hov) + 6)} y={T + 2} fontSize="11" textAnchor={x(hov) > W - 90 ? 'end' : 'start'} fill="#1D1D1B">{punkte[hov][0]}: {num(punkte[hov][1], 1)}{punkte[hov][0] > bisAmtlich ? ' (fortgeschrieben)' : ''}</text></g>}
     </svg>
+  );
+}
+
+function Freigaben() {
+  const { s, go, freigeben } = useStore();
+  const offen = (s.entwuerfe || []).filter((e) => e.status === 'offen');
+  return (
+    <W titel={`Zur Freigabe (${offen.length})`} info="Nichts geht ohne Ihr Ja nach außen" pad0 aktion={<Btn sm ghost onClick={() => go('freigaben')}>Alle</Btn>}>
+      <div className="list">{offen.slice(0, 5).map((e) => { const c = kontakt(s, e.an); return (
+        <div key={e.id} className="li" onClick={() => go('freigaben')}><Tag c={e.typ === 'aufgabe' ? 'grau' : ''}>{e.typ === 'aufgabe' ? 'Aufgabe' : e.kanal}</Tag><div className="grow"><div className="t ell">{e.betreff}</div><div className="small muted ell">{c?.name || ''}</div></div>
+          <Btn sm onClick={(ev) => { ev.stopPropagation(); freigeben(e.id); }}>Ja</Btn></div>); })}
+        {!offen.length && <div className="empty">Alles erledigt</div>}</div>
+    </W>
+  );
+}
+
+function Fristen() {
+  const { s, go } = useStore();
+  const fr = alleFristen(s, heute()).sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 5);
+  const farbe = { 'überfällig': 'rot', dringend: 'rot', bald: 'gelb' };
+  return (
+    <W titel="Fristen" pad0 aktion={<Btn sm ghost onClick={() => go('abschluss')}>Alle</Btn>}>
+      <div className="list">{fr.map((f) => <div key={f.o.id + f.id} className="li" onClick={() => go('abschluss', f.o.id)}><span className={'hdot ' + (farbe[f.stufe] || 'gruen')} /><div className="grow"><div className="t ell">{f.titel}</div><div className="small muted">{f.o.id} · {f.wer}</div></div><span className="small mono">{f.tage < 0 ? `${-f.tage} T. über` : f.tage === 0 ? 'heute' : `in ${f.tage} T.`}</span></div>)}
+        {!fr.length && <div className="empty">Keine offenen Fristen</div>}</div>
+    </W>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStore, kontakt, uid, parteienVonKontakt, objekteVonKontakt } from '../store.jsx';
+import { scoreInteressent } from '../lib/extras.js';
 import { Btn, Field, Input, Select, Area, Check, Modal, Confirm, Tabs, Seg, Tag, PageHead, initials } from '../ui.jsx';
 
 const TYPEN = ['Interessent', 'Suchkunde', 'Eigentümer', 'Käufer', 'Partner'];
@@ -69,7 +70,7 @@ function Detail({ c }) {
   return (
     <div className="card col" style={{ gap: 14 }}>
       <div className="row sp wrap">
-        <div className="row"><div className="av" style={{ width: 44, height: 44, fontSize: 15 }}>{initials(c.name)}</div><div><h2 style={{ margin: 0 }}>{c.name}</h2><div className="row wrap" style={{ gap: 4 }}><Tag>{c.typ}</Tag><Tag c="grau">{c.status}</Tag>{c.tags.map((t) => <Tag key={t} c="grau">{t}</Tag>)}</div></div></div>
+        <div className="row"><div className="av" style={{ width: 44, height: 44, fontSize: 15 }}>{initials(c.name)}</div><div><h2 style={{ margin: 0 }}>{c.name}</h2><div className="row wrap" style={{ gap: 4 }}><Tag>{c.typ}</Tag><Tag c="grau">{c.status}</Tag><ScoreTag c={c} />{c.tags.map((t) => <Tag key={t} c="grau">{t}</Tag>)}</div></div></div>
         <div className="row wrap">
           {c.phones[0] && <a className="btn" href={'tel:' + c.phones[0].replace(/\s/g, '')}>Anrufen</a>}
           <Btn onClick={schreiben}>Nachricht</Btn>
@@ -145,5 +146,19 @@ function Parteien() {
         </div>
       )}</div>
     </div>
+  );
+}
+
+// 5 · Interessenten-Scoring mit Begründung
+function ScoreTag({ c }) {
+  const { s } = useStore();
+  const [auf, setAuf] = useState(false);
+  if (!['Interessent', 'Suchkunde'].includes(c.typ)) return null;
+  const r = scoreInteressent(s, c.id);
+  return (
+    <span className="score-w">
+      <button className={'tag score ' + (r.stufe === 'heiß' ? 'gruen' : r.stufe === 'warm' ? 'gelb' : 'grau')} onClick={() => setAuf(!auf)} aria-expanded={auf}>Score {r.punkte} · {r.stufe}</button>
+      {auf && <div className="score-pop" role="dialog"><b>So entsteht der Score</b>{r.teile.map((x, i) => <div key={i} className="row sp small"><span>{x[0]}</span><b className="mono">{x[1] > 0 ? '+' : ''}{x[1]}</b></div>)}</div>}
+    </span>
   );
 }

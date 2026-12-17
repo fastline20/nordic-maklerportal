@@ -346,3 +346,48 @@ h3.sub { margin: 16px 0 4px; font-size: 13px; color: var(--petrol-dd); }
 }
 @keyframes hoch { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+
+/* Runde 5: Besichtigung, Übergabe, Cockpit, Preisgespräch, Radar, Score */
+.hdot.gruen { background: var(--gruen); }
+.bmodus { max-width: 760px; }
+.bmodus h1 { font-size: 20px; }
+.bcheck { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.bcheck input { width: 20px; height: 20px; flex: none; margin-top: 1px; accent-color: var(--petrol-d); }
+.bperson { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bperson:last-of-type { border-bottom: 0; }
+.bda { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: #fff; font-size: 16px; font-weight: 700; color: #fff; flex: none; cursor: pointer; }
+.bda.on { background: var(--petrol-d); border-color: var(--petrol-d); }
+.btn.mic { width: 44px; height: 44px; padding: 0; justify-content: center; flex: none; font-size: 18px; }
+.btn.mic.on { background: var(--rot); border-color: var(--rot); color: #fff; animation: puls 1.2s infinite; }
+@keyframes puls { 50% { opacity: .6; } }
+.uzeile { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.uzeile .in { flex: 1 1 120px; min-width: 0; }
+.ufoto { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; }
+.usig canvas { width: 100%; height: 150px; border: 1px dashed var(--ink-3); border-radius: 8px; background: #fff; touch-action: none; display: block; margin: 4px 0 6px; }
+.usig.fertig img { width: 100%; height: 150px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin: 4px 0 6px; }
+.cockpit { display: flex; flex-direction: column; gap: 14px; }
+.ck-kopf { display: flex; gap: 14px; align-items: center; padding: 18px; background: var(--petrol-ll); border-radius: var(--r); }
+.ck-logo { width: 46px; height: 46px; border-radius: 10px; background: var(--petrol-d); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 22px; flex: none; }
+.ck-phasen { display: flex; gap: 4px; flex-wrap: wrap; }
+.ck-ph { flex: 1 1 80px; padding: 6px 4px; text-align: center; font-size: 11px; border-radius: 6px; background: var(--bg); color: var(--ink-3); }
+.ck-ph.an { background: var(--petrol-d); color: #fff; }
+.pszen { text-align: left; cursor: pointer; border: 2px solid transparent; font: inherit; }
+.pszen.an { border-color: var(--petrol-d); background: var(--petrol-ll); }
+.pszen-preis { font-size: 26px; font-weight: 600; margin: 8px 0 2px; letter-spacing: -.01em; }
+.pszen-bar { position: relative; height: 6px; background: var(--line); border-radius: 3px; margin-top: 8px; }
+.pszen-bar span { position: absolute; top: 0; bottom: 0; background: var(--petrol-d); border-radius: 3px; }
+.rscore { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; background: conic-gradient(var(--petrol-d) calc(var(--p) * 1%), var(--line) 0); position: relative; }
+.rscore::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #fff; }
+.rscore { isolation: isolate; } .rscore::before { z-index: -1; }
+.score-w { position: relative; display: inline-flex; }
+.tag.score { border: 0; cursor: pointer; font: inherit; font-size: 11px; }
+.score-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--sh); padding: 10px 12px; width: 270px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 760px) {
+  .bmodus .btn.p { width: 100%; justify-content: center; min-height: 48px; }
+  .score-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: 90px; width: auto; }
+}
+@media print {
+  .uebergabe .card, .cockpit .card { break-inside: avoid; }
+  .usig canvas, .tabbar, .mback { display: none !important; }
+}
+.toasts { pointer-events: none; } .toast { pointer-events: auto; }

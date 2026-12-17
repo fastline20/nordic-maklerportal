@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { seed } from './seed.js';
+import { seed, heute } from './seed.js';
+import { ergaenze } from './seedExtras.js';
+import { vorschlaege, AUTOMATIONEN, morgenbriefing } from './lib/automationen.js';
 
 const KEY = 'nordic-portal-v3';
 const Ctx = createContext(null);
@@ -21,7 +23,7 @@ function parseHash() {
 }
 
 export function StoreProvider({ children }) {
-  const [s, setS] = useState(() => laden() || seed());
+  const [s, setS] = useState(() => ergaenze(laden() || seed()));
   const [toasts, setToasts] = useState([]);
   const [route, setRoute] = useState(parseHash);
   const [modal, setModal] = useState(null);
@@ -38,10 +40,51 @@ export function StoreProvider({ children }) {
   }, []);
   const go = useCallback((page, id, sub) => { location.hash = '#/' + [page, id, sub].filter(Boolean).map(encodeURIComponent).join('/'); }, []);
   const log = useCallback((text, ref) => upd((n) => { n.aktivitaeten.unshift({ t: jetzt(), text, ref }); n.aktivitaeten = n.aktivitaeten.slice(0, 200); }), [upd]);
-  const reset = useCallback(() => { localStorage.removeItem(KEY); setS(seed()); toast('Musterdaten zurückgesetzt'); }, [toast]);
+  const reset = useCallback(() => { localStorage.removeItem(KEY); setS(ergaenze(seed())); toast('Musterdaten zurückgesetzt'); }, [toast]);
+
+  // Automationen: einmal am Tag je Regel beim Öffnen und alle 15 Minuten; Ergebnis sind Entwürfe zur Freigabe
+  const automatikLauf = useCallback((nurKey, opt) => {
+    let neu = 0;
+    upd((n) => {
+      const h = heute();
+      for (const a of n.autos.filter((x) => x.an && AUTOMATIONEN.some((y) => y.key === x.key))) {
+        if (nurKey ? a.key !== nurKey : n.autoLauf[a.key + ':stunde'] === h + ':' + new Date().getHours()) continue;
+        if (a.key === 'briefing') {
+          if ((nurKey || new Date().getHours() >= 7) && (nurKey || n.autoLauf.briefing !== h)) { n.chat.push({ from: 'bot', text: '☀ Morgenbriefing\n' + morgenbriefing(n, h).join('\n') }); n.autoLauf.briefing = h; neu++; }
+          continue;
+        }
+        const v = vorschlaege(n, a.key, h, opt);
+        for (const e of v) n.entwuerfe.unshift({ ...e, id: uid('ew'), erstellt: jetzt(), status: 'offen' });
+        neu += v.length;
+        n.autoLauf[a.key] = jetzt();
+        n.autoLauf[a.key + ':stunde'] = h + ':' + new Date().getHours();
+      }
+    });
+    return neu;
+  }, [upd]);
+  useEffect(() => { const t0 = setTimeout(() => automatikLauf(), 800); const t = setInterval(() => automatikLauf(), 15 * 60000); return () => { clearTimeout(t0); clearInterval(t); }; }, [automatikLauf]);
+
+  const freigeben = useCallback((id, text) => {
+    upd((n) => {
+      const e = n.entwuerfe.find((x) => x.id === id); if (!e || e.status !== 'offen') return;
+      if (text != null) e.text = text;
+      e.status = 'freigegeben'; e.freigegeben = jetzt();
+      if (e.typ === 'aufgabe') {
+        n.tasks.unshift({ id: uid('t'), titel: e.betreff, typ: 'allgemein', faellig: heute(), objektId: e.objektId, contactId: null, vorgangId: n.deals.find((d) => d.objektId === e.objektId)?.id || null, quelle: 'Automatik', erledigt: false, ki: '', schritte: [{ l: e.text, d: false }], log: [{ t: jetzt(), who: 'Automatik', text: 'Aus ' + (AUTOMATIONEN.find((a) => a.key === e.auto)?.name || 'Automation') }] });
+      } else {
+        let th = n.threads.find((t) => t.contactId === e.an);
+        if (!th) { th = { id: uid('th'), contactId: e.an, ordner: 'Posteingang', ungelesen: false, objektId: e.objektId, nachrichten: [] }; n.threads.unshift(th); }
+        th.nachrichten.push({ id: uid('n'), kanal: e.kanal, dir: 'out', zeit: jetzt(), text: (e.kanal === 'Mail' ? e.betreff + '\n\n' : '') + e.text, simuliert: true });
+        if (e.aktion?.art === 'angebot') (n.angebote ||= []).push(e.aktion.contactId + ':' + e.aktion.objektId);
+        if (e.aktion?.art === 'erinnerung') { const ev = n.events.find((x) => x.id === e.aktion.eventId); if (ev) ev.erinnert = true; }
+      }
+      n.aktivitaeten.unshift({ t: jetzt(), text: 'Freigegeben: ' + e.betreff + (e.typ === 'aufgabe' ? '' : ' (Versand simuliert)'), ref: e.an ? ['kommunikation', n.threads.find((t) => t.contactId === e.an)?.id] : null });
+    });
+  }, [upd]);
+  const verwerfen = useCallback((id) => upd((n) => { const e = n.entwuerfe.find((x) => x.id === id); if (e) e.status = 'verworfen'; }), [upd]);
 
   return (
-    <Ctx.Provider value={{ s, upd, toast, go, route, log, reset, modal, setModal }}>
+    <Ctx.Provider value={{ s, upd, toast, go, route, log, reset, modal, setModal, automatikLauf, freigeben, verwerfen }}>
       {children}
       <div className="toasts">
         {toasts.map((t) => (
@@ -72,3 +115,7 @@ export function objekteVonKontakt(s, cid) {
   const ps = parteienVonKontakt(s, cid).map((p) => p.id);
   return s.objects.filter((o) => (o.beteiligte || []).some((b) => b.ref === cid || ps.includes(b.ref)));
 }
+// Entwurf zur Freigabe anlegen (alles, was nach außen ginge)
+export function neuerEntwurf(n, e) { n.entwuerfe.unshift({ id: uid('ew'), erstellt: jetzt(), status: 'offen', ...e }); }
+export const eigentuemerVon = (s, o) => personenVonObjekt(s, o).filter((x) => x.rolle === 'Eigentümer').map((x) => x.contactId);
+export const kaeuferVon = (s, o) => personenVonObjekt(s, o).filter((x) => x.rolle === 'Käufer').map((x) => x.contactId);

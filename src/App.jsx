@@ -17,6 +17,15 @@ import Wertermittlung from './pages/Wertermittlung.jsx';
 import Expose from './pages/Expose.jsx';
 import KI from './pages/KI.jsx';
 import Einstellungen from './pages/Einstellungen.jsx';
+import Automationen from './pages/Automationen.jsx';
+import Besichtigung from './pages/Besichtigung.jsx';
+import Uebergabe from './pages/Uebergabe.jsx';
+import Abschluss from './pages/Abschluss.jsx';
+import Cockpit from './pages/Cockpit.jsx';
+import Preisgespraech from './pages/Preisgespraech.jsx';
+import Empfehlungen from './pages/Empfehlungen.jsx';
+import Radar from './pages/Radar.jsx';
+import Fahrtenbuch from './pages/Fahrtenbuch.jsx';
 
 const NAV = [
   ['Arbeit'],
@@ -24,18 +33,31 @@ const NAV = [
   ['aufgaben', 'Aufgaben', '✓', Aufgaben],
   ['kommunikation', 'Kommunikation', '✉', Kommunikation],
   ['kalender', 'Kalender', '▦', Kalender],
+  ['freigaben', 'Freigaben', '⇄', Automationen],
+  ['Unterwegs'],
+  ['besichtigung', 'Besichtigungen', '◉', Besichtigung],
+  ['uebergabe', 'Übergaben', '⚿', Uebergabe],
+  ['abschluss', 'Fristen und Notar', '§', Abschluss],
   ['Bestand'],
   ['kontakte', 'Kontakte und Parteien', '☺', Kontakte],
   ['suchkunden', 'Suchkunden', '⌕', Suchkunden],
   ['objekte', 'Objekte', '⌂', Objekte],
   ['vorgaenge', 'Vorgänge', '➜', Vorgaenge],
   ['dateien', 'Dateien', '▤', Dateien],
+  ['Wachstum'],
+  ['radar', 'Akquise-Radar', '⌖', Radar],
+  ['empfehlungen', 'Empfehlungen', '★', Empfehlungen],
+  ['fahrtenbuch', 'Kilometerbuch', '⛟', Fahrtenbuch],
   ['Werkzeuge'],
   ['wertermittlung', 'Wertermittlung', '€', Wertermittlung],
   ['expose', 'Exposé-Studio', '✎', Expose],
   ['ki', 'KI-Lösungen', '✦', KI],
-  ['einstellungen', 'Einstellungen', '⚙', Einstellungen]
+  ['einstellungen', 'Einstellungen', '⚙', Einstellungen],
+  // ohne eigenen Menüpunkt, erreichbar aus dem Objekt (5. Feld: versteckt, 6.: Menüpunkt, der leuchtet)
+  ['cockpit', 'Verkäufer-Cockpit', '', Cockpit, true, 'objekte'],
+  ['preisgespraech', 'Preisgespräch', '', Preisgespraech, true, 'objekte']
 ];
+const SICHTBAR = NAV.filter((n) => !n[4]);
 
 function Login({ onLogin }) {
   const [schritt, setSchritt] = useState(1);
@@ -138,14 +160,15 @@ export default function App() {
   if (!drin) return <Login onLogin={() => { try { sessionStorage.setItem('nordic-login', '1'); } catch { /* ohne Speicher */ } setDrin(true); }} />;
   const eintrag = NAV.find((n) => n[0] === route.page) || NAV[1];
   const Seite = eintrag[3];
-  const zaehler = { aufgaben: s.tasks.filter((t) => !t.erledigt && t.faellig <= heute()).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
+  const aktiv = eintrag[5] || eintrag[0];
+  const zaehler = { freigaben: (s.entwuerfe || []).filter((e) => e.status === 'offen').length, aufgaben: s.tasks.filter((t) => !t.erledigt && t.faellig <= heute()).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
   const abmelden = () => { try { sessionStorage.removeItem('nordic-login'); } catch { /* ohne Speicher */ } setDrin(false); };
   return (
     <div className="shell">
       <aside className="side">
         <div className="brand"><div className="logo">N</div><div><b>NORDIC</b><span>Maklerportal</span></div></div>
-        {NAV.map((n) => n.length === 1 ? <div key={n[0]} className="navsec">{n[0]}</div> : (
-          <button key={n[0]} className={'nav' + (eintrag[0] === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>
+        {SICHTBAR.map((n) => n.length === 1 ? <div key={n[0]} className="navsec">{n[0]}</div> : (
+          <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>
         ))}
         <div className="foot">
           <div>Nele · Nordic Immobilien</div>
@@ -159,7 +182,7 @@ export default function App() {
         <div className="top"><div className="mlogo" aria-hidden>N</div><Suche /><span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
         <Seite key={eintrag[0]} />
       </main>
-      <MobilNav aktiv={eintrag[0]} zaehler={zaehler} abmelden={abmelden} />
+      <MobilNav aktiv={aktiv} zaehler={zaehler} abmelden={abmelden} />
       <Assistentin />
     </div>
   );
@@ -176,12 +199,12 @@ function MobilNav({ aktiv, zaehler, abmelden }) {
     <>
       <nav className="tabbar" aria-label="Hauptnavigation">
         {TABS.map(([k, l, ic]) => <button key={k} className={aktiv === k ? 'on' : ''} onClick={() => go(k)}><span className="ic">{ic}{zaehler[k] > 0 && <i>{zaehler[k]}</i>}</span>{l}</button>)}
-        <button className={!inTabs || mehr ? 'on' : ''} onClick={() => setMehr(!mehr)} aria-expanded={mehr}><span className="ic">☰{zaehler.ki > 0 && <i>{zaehler.ki}</i>}</span>Mehr</button>
+        <button className={!inTabs || mehr ? 'on' : ''} onClick={() => setMehr(!mehr)} aria-expanded={mehr}><span className="ic">☰{zaehler.ki + zaehler.freigaben > 0 && <i>{zaehler.ki + zaehler.freigaben}</i>}</span>Mehr</button>
       </nav>
       {mehr && <div className="sheet-ov" onClick={(e) => e.target === e.currentTarget && setMehr(false)}>
         <div className="sheet" role="dialog" aria-label="Alle Bereiche">
           <div className="sheet-grip" />
-          {NAV.filter((n) => n.length > 1 && !TABS.some((t) => t[0] === n[0])).map((n) => <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>)}
+          {SICHTBAR.filter((n) => n.length > 1 && !TABS.some((t) => t[0] === n[0])).map((n) => <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>)}
           <InstallHinweis kompakt />
           <div className="row" style={{ padding: '12px 4px 0', borderTop: '1px solid var(--line)', marginTop: 8 }}><button className="btn sm" onClick={reset}>Musterdaten zurücksetzen</button><button className="btn sm" onClick={abmelden}>Abmelden</button></div>
         </div>

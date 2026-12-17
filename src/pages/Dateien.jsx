@@ -3,8 +3,9 @@ import { useStore, kontakt, objekt, refName, uid, jetzt } from '../store.jsx';
 import { Btn, Field, Select, Check, Confirm, Seg, Tag, PageHead, Modal, kb } from '../ui.jsx';
 import { ablegen, oeffnen, rohdaten, loeschen } from '../lib/tresor.js';
 import { heute } from '../seed.js';
+import { erkenneDokument, benoetigteUnterlagen } from '../lib/extras.js';
 
-const TYPEN = ['Kaufvertrag', 'Ausweis (GwG)', 'Erbschein', 'Vollmacht', 'Grundbuchauszug', 'Energieausweis', 'Teilungserklärung', 'Grundriss', 'Foto', 'Finanzierung', 'Modernisierung', 'Objektunterlage', 'Anhang'];
+const TYPEN = ['Kaufvertrag', 'Ausweis (GwG)', 'Erbschein', 'Vollmacht', 'Grundbuchauszug', 'Energieausweis', 'Teilungserklärung', 'Grundriss', 'Grundrisse', 'Flurkarte', 'Baulastenauskunft', 'Wohnflächenberechnung', 'Mietvertrag', 'Foto', 'Finanzierung', 'Modernisierung', 'Objektunterlage', 'Anhang'];
 const SENSIBEL = ['Ausweis (GwG)', 'Erbschein', 'Finanzierung', 'Vollmacht'];
 
 export default function Dateien() {
@@ -18,8 +19,20 @@ export default function Dateien() {
   const hoch = async (fl) => {
     for (const f of fl) {
       const id = uid('f'); const info = await ablegen(id, f);
-      const typ = /ausweis|perso/i.test(f.name) ? 'Ausweis (GwG)' : /grundriss/i.test(f.name) ? 'Grundriss' : /energie/i.test(f.name) ? 'Energieausweis' : /\.(jpe?g|png|heic)$/i.test(f.name) ? 'Foto' : 'Objektunterlage';
-      upd((n) => { n.files.unshift({ id, name: f.name, typ, groesse: info.groesse, hash: info.hash, echt: true, sensibel: SENSIBEL.includes(typ), links: obj ? [['objekt', obj]] : [], quelle: 'Upload', freigabe: SENSIBEL.includes(typ) ? 'nur Nele' : 'intern', frist: SENSIBEL.includes(typ) ? '5 Jahre (GwG § 8)' : 'mit dem Objekt', ki: !SENSIBEL.includes(typ), erstellt: heute(), protokoll: [jetzt() + ' verschlüsselt abgelegt (AES-GCM 256), SHA-256 ' + info.hash.slice(0, 12) + '…'] }); });
+      // Automation „Dokumenten-Eingang“: Art und Objekt aus dem Dateinamen, Unterlagen-Ampel nachziehen
+      const auto = s.autos.find((a) => a.key === 'dokumente')?.an;
+      const erk = erkenneDokument(f.name, s.objects.map((o) => o.id));
+      const typ = auto ? erk.typ : 'Objektunterlage';
+      const ziel = obj || (auto ? erk.objektId : null);
+      upd((n) => {
+        if (auto) {
+          const ob = ziel && n.objects.find((o) => o.id === ziel);
+          const passt = ob && benoetigteUnterlagen(ob).some(([name]) => name === typ);
+          if (passt) (ob.unterlagen ||= {})[typ] = { status: 'liegt vor', datum: heute() };
+          n.dokEingang.unshift({ t: jetzt(), name: f.name, typ, objektId: ziel, sensibel: erk.sensibel || SENSIBEL.includes(typ), ampel: !!passt });
+        }
+        n.files.unshift({ id, name: f.name, typ, groesse: info.groesse, hash: info.hash, echt: true, sensibel: erk.sensibel || SENSIBEL.includes(typ), links: ziel ? [['objekt', ziel]] : [], quelle: 'Upload', freigabe: SENSIBEL.includes(typ) ? 'nur Nele' : 'intern', frist: SENSIBEL.includes(typ) ? '5 Jahre (GwG § 8)' : 'mit dem Objekt', ki: !SENSIBEL.includes(typ), erstellt: heute(), protokoll: [jetzt() + ' verschlüsselt abgelegt (AES-GCM 256), SHA-256 ' + info.hash.slice(0, 12) + '…', ...(auto && erk.erkannt ? [jetzt() + ` erkannt als ${typ}${ziel ? ' für ' + ziel : ''}`] : [])] });
+      });
       log('Datei abgelegt: ' + f.name, ['dateien', id]);
       go('dateien', id);
     }

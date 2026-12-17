@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { useStore, kontakt, partei, refName, uid, jetzt } from '../store.jsx';
+import { useStore, kontakt, partei, refName, uid, jetzt, neuerEntwurf, eigentuemerVon } from '../store.jsx';
+import { unterlagenAmpel } from '../lib/extras.js';
 import { Btn, Field, Input, Select, Area, Check, Modal, Confirm, Tabs, Tag, PageHead, eur, statusFarbe, kb } from '../ui.jsx';
 import { passung } from '../lib/match.js';
 import { ablegen } from '../lib/tresor.js';
@@ -89,9 +90,9 @@ function Detail({ o, tab0 }) {
           <div className="kpi"><span>Preis</span><b>{o.preis ? eur(o.preis) : '–'}</b></div>
           {o.wert && <div className="kpi"><span>Marktwert (Bewertung)</span><b style={{ fontSize: 18 }}>{eur(o.wert.wert)}</b><span>{eur(o.wert.von)}–{eur(o.wert.bis)}</span></div>}
         </div>
-        <div className="row wrap"><Btn onClick={() => go('wertermittlung', s.bewertungen[o.id] ? o.id : undefined)}>€ Wertermittlung</Btn><Btn onClick={() => go('expose', o.id)}>✎ Exposé</Btn><Btn onClick={() => go('suchkunden', o.id)}>⌕ Suchkunden</Btn><Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn></div>
+        <div className="row wrap"><Btn onClick={() => go('wertermittlung', s.bewertungen[o.id] ? o.id : undefined)}>€ Wertermittlung</Btn><Btn onClick={() => go('expose', o.id)}>✎ Exposé</Btn><Btn onClick={() => go('suchkunden', o.id)}>⌕ Suchkunden</Btn><Btn onClick={() => go('preisgespraech', o.id)}>Preisgespräch</Btn><Btn onClick={() => go('cockpit', o.id)}>Verkäufer-Cockpit</Btn>{['Reserviert', 'Notar', 'Verkauft'].includes(o.status) && <><Btn onClick={() => go('abschluss', o.id)}>Notar und Fristen</Btn><Btn onClick={() => go('uebergabe', o.id)}>Übergabe</Btn></>}<Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn></div>
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[['daten', 'Daten'], ['vermarktung', 'Vermarktung'], ['beteiligte', `Beteiligte und Bedingungen (${o.beteiligte.length})`], ['dateien', 'Dateien'], ['aufgaben', 'Aufgaben']]} />
+      <Tabs value={tab} onChange={setTab} tabs={[['daten', 'Daten'], ['vermarktung', 'Vermarktung'], ['beteiligte', `Beteiligte und Bedingungen (${o.beteiligte.length})`], ['unterlagen', `Unterlagen (${unterlagenAmpel(o, heute()).vor}/${unterlagenAmpel(o, heute()).gesamt})`], ['dateien', 'Dateien'], ['aufgaben', 'Aufgaben']]} />
       {tab === 'daten' && (
         <div className="card col">
           <div className="g3">
@@ -126,6 +127,7 @@ function Detail({ o, tab0 }) {
         </div>
       )}
       {tab === 'beteiligte' && <Beteiligte o={o} u={u} />}
+      {tab === 'unterlagen' && <Unterlagen o={o} />}
       {tab === 'dateien' && <ObjDateien o={o} />}
       {tab === 'aufgaben' && <div className="card col">{s.tasks.filter((t) => t.objektId === o.id).map((t) => <div key={t.id} className="row" style={{ cursor: 'pointer' }} onClick={() => go('aufgaben', t.id)}>{t.erledigt ? '✓' : '○'} {t.titel} <span className="small muted">{t.faellig}</span></div>)}</div>}
       {del && <Confirm text={`${o.id} löschen? Aufgaben, Termine und Dateien bleiben erhalten, verlieren aber die Verknüpfung.`} onClose={() => setDel(false)} onYes={() => { upd((n) => { n.objects = n.objects.filter((x) => x.id !== o.id); }); go('objekte'); toast('Objekt gelöscht'); }} />}
@@ -184,6 +186,34 @@ function ObjDateien({ o }) {
       <div className="drop" onClick={() => ref.current.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); hoch([...e.dataTransfer.files]); }}>Dateien hierher ziehen oder klicken · werden verschlüsselt und an {o.id} gehängt</div>
       <input ref={ref} type="file" multiple hidden onChange={(e) => { hoch([...e.target.files]); e.target.value = ''; }} />
       {files.map((f) => <div key={f.id} className="row" style={{ cursor: 'pointer' }} onClick={() => go('dateien', f.id)}>▤ <b>{f.name}</b><Tag c="grau">{f.typ}</Tag>{f.sensibel && <Tag c="rot">sensibel</Tag>}<span className="small muted">{kb(f.groesse)}</span></div>)}
+    </div>
+  );
+}
+
+// 3 · Unterlagen-Ampel: was je Objektart gebraucht wird, was angefordert ist und seit wann
+function Unterlagen({ o }) {
+  const { s, upd, toast } = useStore();
+  const h = heute();
+  const a = unterlagenAmpel(o, h);
+  const setU = (name, wert) => upd((n) => { const ob = n.objects.find((x) => x.id === o.id); (ob.unterlagen ||= {})[name] = { ...(ob.unterlagen[name] || {}), ...wert }; });
+  const anfordern = (z) => {
+    const an = z.quelle === 'Eigentümer' ? eigentuemerVon(s, o)[0] : z.quelle === 'Hausverwaltung' ? o.beteiligte.find((b) => b.rolle === 'Hausverwaltung')?.ref : null;
+    setU(z.name, { status: 'angefordert', angefordert: h });
+    if (an) {
+      upd((n) => neuerEntwurf(n, { auto: 'dokumente', ref: `unterlage:${o.id}:${z.name}:${h}`, kanal: 'Mail', an, objektId: o.id, betreff: `Unterlage für ${o.titel}: ${z.name}`, text: `Guten Tag ${kontakt(n, an)?.name},\n\nfür die Vermarktung von ${o.titel} brauche ich noch: ${z.name}. Ein Foto oder Scan per Mail oder WhatsApp reicht.\n\nVielen Dank und viele Grüße\nNele` }));
+      toast('Anforderung liegt als Entwurf unter „Freigaben“');
+    } else toast(`${z.name}: beim ${z.quelle} beantragen; als angefordert vermerkt`);
+  };
+  return (
+    <div className="card">
+      <div className="row sp wrap"><h2 style={{ margin: 0 }}>Unterlagen <Tag c={a.farbe}>{a.vor} von {a.gesamt} liegen vor</Tag></h2><span className="small muted">Angefordertes, das nach 14 Tagen fehlt, wird rot und erinnert.</span></div>
+      <div className="list" style={{ marginTop: 8 }}>{a.zeilen.map((z) => (
+        <div key={z.name} className="li" style={{ cursor: 'default' }}>
+          <span className={'hdot ' + z.farbe} />
+          <div className="grow"><div className="t">{z.name}</div><div className="tiny muted">{z.quelle} · {z.status === 'liegt vor' ? 'liegt vor' : z.status === 'angefordert' ? `angefordert vor ${z.tage} Tagen${z.ueberfaellig ? ', überfällig' : ''}` : 'fehlt'}</div></div>
+          {z.status !== 'liegt vor' && <Btn sm onClick={() => anfordern(z)}>{z.status === 'angefordert' ? 'Erinnern' : 'Anfordern'}</Btn>}
+          {z.status !== 'liegt vor' ? <Btn sm p onClick={() => setU(z.name, { status: 'liegt vor', datum: h })}>Liegt vor</Btn> : <Btn sm ghost onClick={() => setU(z.name, { status: 'fehlt' })}>zurück</Btn>}
+        </div>))}</div>
     </div>
   );
 }
