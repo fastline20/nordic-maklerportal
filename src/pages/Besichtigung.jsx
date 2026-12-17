@@ -3,6 +3,7 @@ import { useStore, kontakt, objekt, jetzt, uid } from '../store.jsx';
 import { Btn, PageHead, Tag, Seg, tagLabel } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
 import { scoreInteressent } from '../lib/extras.js';
+import { besichtigungsBericht } from '../lib/texte.js';
 
 const CHECKLISTE = ['Licht an, lüften, Heizung warm', 'Exposés, Grundrisse und Energieausweis dabei', 'Energieausweis gezeigt (Pflicht nach § 87 GEG)', 'Provision und Widerrufsbelehrung angesprochen', 'Anwesenheit erfasst (Datenschutzhinweis gegeben)', 'Fenster, Türen und Licht zum Schluss geprüft'];
 
@@ -101,7 +102,7 @@ function Protokoll({ p, e, o }) {
   const eigentuemer = o.beteiligte.filter((b) => b.rolle === 'Eigentümer').flatMap((b) => (b.ref.startsWith('p') ? (s.parties.find((x) => x.id === b.ref)?.members || []).map((m) => m.contactId) : [b.ref]));
   const text = `Besichtigung ${o.titel} am ${new Date(p.datum + 'T12:00').toLocaleDateString('de-DE')} um ${p.start} Uhr\n\n` + p.personen.map((x) => { const c = x.contactId ? kontakt(s, x.contactId) : null; return `${c?.name || x.name}: ${x.da ? `da, Interesse ${x.interesse || '–'} von 5${x.notiz ? ', ' + x.notiz : ''}` : 'nicht erschienen'}`; }).join('\n') + `\n\nCheckliste: ${p.check.length} von ${CHECKLISTE.length} Punkten erledigt.`;
   const anEigentuemer = () => {
-    upd((n) => { for (const cid of eigentuemer) n.entwuerfe.unshift({ id: uid('ew'), auto: 'bericht', ref: `besprot:${p.id}:${cid}`, kanal: 'Mail', an: cid, objektId: o.id, betreff: `Rückmeldung zur Besichtigung ${o.titel}`, text: `Guten Tag ${kontakt(s, cid)?.name},\n\nhier die Zusammenfassung der heutigen Besichtigung (ohne Kontaktdaten der Interessenten):\n\n${p.personen.filter((x) => x.da).map((x, i) => `Interessent ${i + 1}: Interesse ${x.interesse || '–'} von 5${x.notiz ? '. ' + x.notiz : ''}`).join('\n')}\n\nViele Grüße\nNele`, erstellt: jetzt(), status: 'offen' }); });
+    upd((n) => { for (const cid of eigentuemer) n.entwuerfe.unshift({ id: uid('ew'), auto: 'bericht', ref: `besprot:${p.id}:${cid}`, kanal: 'Mail', an: cid, objektId: o.id, betreff: `Rückmeldung zur Besichtigung ${o.titel}`, text: besichtigungsBericht({ c: kontakt(s, cid), o, e: { tag: p.datum, start: p.start }, h: heute(), besucher: p.personen.filter((x) => x.da).length, stimmen: p.personen.filter((x) => x.da && x.notiz).map((x) => x.notiz) }), erstellt: jetzt(), status: 'offen' }); });
     toast(eigentuemer.length === 1 ? 'Entwurf an den Eigentümer liegt unter „Freigaben“' : `${eigentuemer.length} Entwürfe an die Eigentümer liegen unter „Freigaben“`);
   };
   return (

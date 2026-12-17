@@ -2,6 +2,7 @@ import { useStore, kontakt, neuerEntwurf } from '../store.jsx';
 import { Btn, PageHead, Tag, Select, Check } from '../ui.jsx';
 import { heute } from '../seed.js';
 import { rueckkehrBericht } from '../lib/runde6.js';
+import { vertretungText } from '../lib/texte.js';
 
 const fmt = (d) => new Date(d + 'T12:00').toLocaleDateString('de-DE');
 
@@ -15,7 +16,7 @@ export default function Vertretung() {
   const b = rueckkehrBericht(s, v.von, v.bis);
   const verschieben = () => {
     let n0 = 0;
-    upd((n) => { for (const e of b.termine.filter((x) => (x.teilnehmer || []).length)) for (const cid of e.teilnehmer) { neuerEntwurf(n, { auto: 'erinnerung', ref: `urlaub:${e.id}:${cid}`, kanal: 'WhatsApp', an: cid, objektId: e.objektId, betreff: 'Terminverschiebung', text: `Hallo ${kontakt(n, cid)?.name.split(' ')[0]}, leider muss ich unseren Termin am ${fmt(e.tag)} um ${e.start} Uhr verschieben. Passt Ihnen ein Termin nach dem ${fmt(v.bis)}? Viele Grüße, Nele` }); n0++; } });
+    upd((n) => { for (const e of b.termine.filter((x) => (x.teilnehmer || []).length)) for (const cid of e.teilnehmer) { neuerEntwurf(n, { auto: 'erinnerung', ref: `urlaub:${e.id}:${cid}`, kanal: 'WhatsApp', an: cid, objektId: e.objektId, betreff: 'Terminverschiebung', text: vertretungText({ c: kontakt(n, cid), e, h: heute(), bis: v.bis }) }); n0++; } });
     toast(n0 ? `${n0} Verschiebungen liegen als Entwurf unter „Freigaben“` : 'Keine Termine mit Teilnehmern im Zeitraum');
   };
   return (

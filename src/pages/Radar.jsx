@@ -2,6 +2,7 @@ import { useStore, uid, jetzt, neuerEntwurf } from '../store.jsx';
 import { Btn, PageHead, Tag } from '../ui.jsx';
 import { heute } from '../seed.js';
 import { akquiseRadar, anlaesse, vorname } from '../lib/extras.js';
+import { radarText } from '../lib/texte.js';
 
 // 9 · Akquise-Radar: Kontakte, die jetzt verkaufen könnten, mit nachvollziehbaren Gründen
 export default function Radar() {
@@ -14,7 +15,7 @@ export default function Radar() {
     log(`Akquise: ${r.c.name} als Aufgabe`, ['kontakte', r.c.id]); toast('Aufgabe angelegt');
   };
   const nachricht = (r) => {
-    upd((n) => neuerEntwurf(n, { auto: 'anlaesse', ref: `radar:${r.c.id}:${h}`, kanal: 'Mail', an: r.c.id, objektId: null, betreff: 'Kurzes Update zum Immobilienmarkt', text: `Guten Tag ${r.c.name},\n\nwir hatten vor einiger Zeit über Ihre Immobilie gesprochen. Der Markt in ${r.c.ort || 'der Region'} hat sich seitdem bewegt; gern ordne ich Ihnen unverbindlich ein, wo Ihr Haus heute steht.\n\nPasst Ihnen ein kurzes Telefonat in den nächsten Tagen?\n\nViele Grüße\nNele` }));
+    upd((n) => neuerEntwurf(n, { auto: 'anlaesse', ref: `radar:${r.c.id}:${h}`, kanal: 'Mail', an: r.c.id, objektId: null, betreff: 'Kurzes Update zum Immobilienmarkt', text: radarText({ c: r.c, grund: '' }) }));
     toast('Nachricht liegt als Entwurf unter „Freigaben“');
   };
   return (

@@ -2,6 +2,7 @@ import { useStore, kontakt, objekt, uid, neuerEntwurf, personenVonObjekt } from 
 import { Btn, PageHead, Tag, eur } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
 import { naechsteRechnungsnummer, rechnungsBetraege, rechnungStatus, steuerExport } from '../lib/runde6.js';
+import { rechnungText } from '../lib/texte.js';
 
 const FARBE = { offen: 'gelb', 'überfällig': 'rot', bezahlt: 'gruen' };
 
@@ -53,7 +54,7 @@ function Rechnung({ r }) {
   const b = rechnungsBetraege(r.netto);
   const preis = o?.kaufvertrag?.preis || o?.preis;
   const st = rechnungStatus(r, h);
-  const senden = () => { upd((n) => neuerEntwurf(n, { auto: 'fristen', ref: `rechnung:${r.id}:${r.mahnung || 0}`, kanal: 'Mail', an: r.an, objektId: r.objektId, betreff: `${st === 'überfällig' ? 'Zahlungserinnerung: ' : ''}Rechnung ${r.nr}`, text: `Guten Tag ${c.name},\n\n${st === 'überfällig' ? 'sicher ist es nur untergegangen: Die Rechnung ist seit dem ' + new Date(r.faellig + 'T12:00').toLocaleDateString('de-DE') + ' fällig. ' : ''}anbei die Rechnung ${r.nr} über die Provision für ${o.titel} in Höhe von ${eur(b.brutto, 2)}.\n\nViele Grüße\nNele`, aktion: { art: 'rechnung', id: r.id } })); toast('Rechnung liegt als Entwurf unter „Freigaben“'); };
+  const senden = () => { upd((n) => neuerEntwurf(n, { auto: 'fristen', ref: `rechnung:${r.id}:${r.mahnung || 0}`, kanal: 'Mail', an: r.an, objektId: r.objektId, betreff: `${st === 'überfällig' ? 'Zahlungserinnerung: ' : ''}Rechnung ${r.nr}`, text: rechnungText({ c, o, nr: r.nr, betrag: eur(b.brutto, 2), ueberfaellig: st === 'überfällig', faellig: r.faellig }), aktion: { art: 'rechnung', id: r.id } })); toast('Rechnung liegt als Entwurf unter „Freigaben“'); };
   return (
     <div className="page bmodus">
       <div className="row sp wrap noprint"><button className="mback" style={{ display: 'inline-flex' }} onClick={() => go('rechnungen')}>‹ Rechnungen</button>

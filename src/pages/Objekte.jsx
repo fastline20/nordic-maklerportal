@@ -5,6 +5,7 @@ import { Btn, Field, Input, Select, Area, Check, Modal, Confirm, Tabs, Tag, Page
 import { passung } from '../lib/match.js';
 import { ablegen } from '../lib/tresor.js';
 import { heute, addTage } from '../seed.js';
+import { unterlageText, rundgangText } from '../lib/texte.js';
 
 const STATUS = ['Akquise', 'Aufbereitung', 'Vermarktung', 'Besichtigung', 'Reserviert', 'Notar', 'Verkauft'];
 const ARTEN = ['Einfamilienhaus', 'Doppelhaushälfte', 'Reihenendhaus', 'Reihenmittelhaus', 'Etagenwohnung', 'Grundstück'];
@@ -201,7 +202,7 @@ function Unterlagen({ o }) {
     const an = z.quelle === 'Eigentümer' ? eigentuemerVon(s, o)[0] : z.quelle === 'Hausverwaltung' ? o.beteiligte.find((b) => b.rolle === 'Hausverwaltung')?.ref : null;
     setU(z.name, { status: 'angefordert', angefordert: h });
     if (an) {
-      upd((n) => neuerEntwurf(n, { auto: 'dokumente', ref: `unterlage:${o.id}:${z.name}:${h}`, kanal: 'Mail', an, objektId: o.id, betreff: `Unterlage für ${o.titel}: ${z.name}`, text: `Guten Tag ${kontakt(n, an)?.name},\n\nfür die Vermarktung von ${o.titel} brauche ich noch: ${z.name}. Ein Foto oder Scan per Mail oder WhatsApp reicht.\n\nVielen Dank und viele Grüße\nNele` }));
+      upd((n) => neuerEntwurf(n, { auto: 'dokumente', ref: `unterlage:${o.id}:${z.name}:${h}`, kanal: 'Mail', an, objektId: o.id, betreff: `Unterlage für ${o.titel}: ${z.name}`, text: unterlageText({ c: kontakt(n, an), o, was: z.name }) }));
       toast('Anforderung liegt als Entwurf unter „Freigaben“');
     } else toast(`${z.name}: beim ${z.quelle} beantragen; als angefordert vermerkt`);
   };
@@ -230,7 +231,7 @@ function Rundgang({ o }) {
   for (const a of r.aufrufe) { const k = a.contactId || 'anonym'; const x = (jePerson[k] ||= { besuche: 0, minuten: 0, raeume: 0, zuletzt: '' }); x.besuche++; x.minuten += a.minuten; x.raeume = Math.max(x.raeume, a.raeume); if (a.datum > x.zuletzt) x.zuletzt = a.datum; }
   const interessenten = [...new Set([...s.threads.filter((t) => t.objektId === o.id).map((t) => t.contactId), ...s.events.filter((e) => e.objektId === o.id).flatMap((e) => e.teilnehmer || [])])].filter(Boolean).map((id) => kontakt(s, id)).filter((c) => c && ['Interessent', 'Suchkunde'].includes(c.typ));
   const senden = (c) => {
-    upd((n) => neuerEntwurf(n, { auto: 'anfrage', ref: `rundgang:${o.id}:${c.id}`, kanal: 'WhatsApp', an: c.id, objektId: o.id, betreff: `360°-Rundgang ${o.titel}`, text: `Hallo ${c.name.split(' ')[0]}, hier können Sie ${o.titel} vorab virtuell besichtigen: ${r.url || 'https://[rundgang-link]'}?v=${o.id.toLowerCase()}-${c.id}\nDer Link ist persönlich für Sie. Viele Grüße, Nele` }));
+    upd((n) => neuerEntwurf(n, { auto: 'anfrage', ref: `rundgang:${o.id}:${c.id}`, kanal: 'WhatsApp', an: c.id, objektId: o.id, betreff: `360°-Rundgang ${o.titel}`, text: rundgangText({ c, o, link: `${r.url || 'https://[rundgang-link]'}?v=${o.id.toLowerCase()}-${c.id}` }) }));
     toast('Persönlicher Link liegt als Entwurf unter „Freigaben“');
   };
   return (

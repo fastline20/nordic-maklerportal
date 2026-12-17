@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useStore, kontakt, uid, parteienVonKontakt, objekteVonKontakt } from '../store.jsx';
 import { scoreInteressent } from '../lib/extras.js';
 import { Btn, Field, Input, Select, Area, Check, Modal, Confirm, Tabs, Seg, Tag, PageHead, initials } from '../ui.jsx';
+import { person, anrede, ANREDEN, ANSPRACHEN, NAEHE } from '../lib/texte.js';
+import { neuFormulieren } from '../lib/automationen.js';
+import { heute } from '../seed.js';
 
 const TYPEN = ['Interessent', 'Suchkunde', 'Eigentümer', 'Käufer', 'Partner'];
 
@@ -95,6 +98,7 @@ function Detail({ c }) {
             <Check checked={c.werbung} onChange={set('werbung')}>Einwilligung Werbung (Newsletter, Angebote)</Check>
             <Field label="Geldwäsche-Prüfung"><Select value={c.gwg} onChange={(v) => { set('gwg')(v); if (v === 'geprüft') log(`GwG-Identifizierung ${c.name} erledigt`, ['kontakte', c.id]); }} options={['offen', 'geprüft', '–']} /></Field>
           </div>
+          <Ansprache c={c} />
           <Field label="Notizen"><Area rows={4} value={c.notizen} onChange={set('notizen')} /></Field>
           {profile.length > 0 && <div className="note">Suchprofil: {profile.map((p) => `${p.arten.join('/')} in ${p.orte.join(', ')} bis ${p.preisMax.toLocaleString('de-DE')} €`).join('; ')} <Btn sm onClick={() => go('suchkunden')}>Abgleich</Btn></div>}
         </div>
@@ -150,6 +154,39 @@ function Parteien() {
 }
 
 // 5 · Interessenten-Scoring mit Begründung
+// Wie Nele den Kontakt anspricht; alle Texte der Assistentin und der Automationen richten sich danach
+function Ansprache({ c }) {
+  const { upd } = useStore();
+  const p = person(c);
+  // offene Entwürfe an diesen Kontakt gleich in der neuen Ansprache formulieren
+  const aendern = (fn) => upd((n) => { fn(n.contacts.find((x) => x.id === c.id)); neuFormulieren(n, heute(), { alt: (e) => e.an === c.id }); });
+  const setz = (k) => (v) => aendern((x) => { x[k] = v; });
+  const setP = (k) => (v) => aendern((x) => { x.persoenlich = { ...(x.persoenlich || {}), [k]: v }; });
+  const pers = c.persoenlich || {};
+  return (
+    <div className="card col" style={{ gap: 10, background: 'var(--petrol-ll)' }}>
+      <div className="row sp wrap"><b>Ansprache und Nähe</b><span className="small muted">So beginnt eine Nachricht: <b>{anrede(c)}</b></span></div>
+      <div className="g4">
+        <Field label="Anrede"><Select value={c.anrede || p.anrede} onChange={setz('anrede')} options={ANREDEN} /></Field>
+        <Field label="Titel"><Select value={c.titel ?? p.titel} onChange={setz('titel')} options={[['', 'kein'], 'Dr.', 'Prof.']} /></Field>
+        <Field label="Vorname"><Input value={c.vorname ?? p.vorname} onChange={setz('vorname')} /></Field>
+        <Field label="Nachname"><Input value={c.nachname ?? p.nachname} onChange={setz('nachname')} /></Field>
+      </div>
+      <div className="g2">
+        <Field label="Ansprache"><Select value={c.ansprache || 'sie'} onChange={setz('ansprache')} options={ANSPRACHEN} /></Field>
+        <Field label="Wie gut kennt Nele den Kontakt?"><Select value={c.naehe || 'neu'} onChange={setz('naehe')} options={NAEHE} /></Field>
+      </div>
+      <div className="g4">
+        <Field label="Partner/in (Vorname)"><Input value={pers.partner || ''} onChange={setP('partner')} /></Field>
+        <Field label="Partner/in ist"><Select value={pers.partnerRolle || ''} onChange={setP('partnerRolle')} options={[['', 'offen'], ['Frau', 'Ehefrau'], ['Mann', 'Ehemann'], ['Partnerin', 'Partnerin'], ['Partner', 'Partner']]} /></Field>
+        <Field label="Kinder"><Input value={pers.kinder || ''} onChange={setP('kinder')} placeholder="z. B. zwei, Ida und Paul" /></Field>
+        <Field label="Interessen, Gesprächsthemen"><Input value={pers.interessen || ''} onChange={setP('interessen')} placeholder="z. B. segelt, Hund, Garten" /></Field>
+      </div>
+      <div className="tiny muted">Die Assistentin nutzt das nur für Texte an diesen Kontakt, nie für andere.</div>
+    </div>
+  );
+}
+
 function ScoreTag({ c }) {
   const { s } = useStore();
   const [auf, setAuf] = useState(false);

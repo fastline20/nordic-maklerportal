@@ -2,14 +2,15 @@
 // ergaenze() ergänzt auch einen schon gespeicherten Stand im Browser, ohne etwas zu überschreiben.
 // Alle Namen, Nummern und Adressen sind erfunden.
 import { heute, addTage } from './seed.js';
-import { AUTOMATIONEN } from './lib/automationen.js';
+import { AUTOMATIONEN, neuFormulieren } from './lib/automationen.js';
 
-export const EXTRAS_VERSION = 2;
+export const EXTRAS_VERSION = 3;
 
 export function ergaenze(s) {
   if (!s || s.extras >= EXTRAS_VERSION) return s;
   if (!(s.extras >= 1)) stufe1(s);
   if (!(s.extras >= 2)) stufe2(s);
+  if (!(s.extras >= 3)) stufe3(s);
   s.extras = EXTRAS_VERSION;
   return s;
 }
@@ -156,4 +157,36 @@ function stufe2(s) {
     { id: 'w7', art: 'Notiz', titel: 'Gutachter je Fall', stichworte: 'gutachter sachverständiger', text: 'Bei Erbfällen und Scheidung Gutachter nach § 194 BauGB empfehlen; Kontakte im Netzwerk erfragen.' }
   ];
   s.extras = 2;
+}
+
+// Stufe 3 (Fast, 17.12.2026): Ansprache und Nähe je Kontakt, damit Texte persönlich werden.
+// Musterwerte; Nele pflegt sie am Kontakt. Danach offene Entwürfe der Automationen neu formulieren.
+const ANSPRACHE = {
+  c1: { anrede: 'Frau', naehe: 'bekannt', persoenlich: { kinder: 'zwei', interessen: 'sucht mit Familie, Garten wichtig' } },
+  c2: { anrede: 'Herr', naehe: 'neu' },
+  c3: { anrede: 'Herr', naehe: 'bekannt', persoenlich: { interessen: 'Garten' } },
+  c4: { anrede: 'ohne', naehe: 'neu' },
+  c5: { anrede: 'Frau', titel: 'Dr.', naehe: 'bekannt' },
+  c8: { anrede: 'Herr', naehe: 'vertraut', ansprache: 'du', persoenlich: { partner: 'Maren', partnerRolle: 'Frau', interessen: 'segelt' } },
+  c9: { anrede: 'Frau', naehe: 'vertraut', ansprache: 'du', persoenlich: { partner: 'Henrik', partnerRolle: 'Mann', interessen: 'segelt' } },
+  c10: { anrede: 'Frau', naehe: 'bekannt', ansprache: 'sie-vorname' },
+  c11: { anrede: 'Herr', naehe: 'neu' },
+  c12: { anrede: 'Frau', naehe: 'bekannt', persoenlich: { interessen: 'kümmert sich um ihre Mutter' } },
+  c13: { anrede: 'Ehepaar', naehe: 'bekannt' },
+  c16: { anrede: 'Familie', naehe: 'bekannt', persoenlich: { kinder: 'drei' } },
+  c17: { anrede: 'Herr', naehe: 'bekannt' },
+  c19: { anrede: 'Frau', naehe: 'bekannt', persoenlich: { interessen: 'Garten, Ruhestand' } },
+  c20: { anrede: 'Herr', naehe: 'bekannt' },
+  c21: { anrede: 'Frau', naehe: 'neu' },
+  c22: { anrede: 'Herr', naehe: 'vertraut', ansprache: 'du', persoenlich: { interessen: 'Hund' } },
+  c23: { anrede: 'Familie', naehe: 'vertraut' },
+  c24: { anrede: 'Frau', naehe: 'bekannt' }
+};
+function stufe3(s) {
+  for (const c of s.contacts) {
+    const a = ANSPRACHE[c.id];
+    if (a && !c.anrede) Object.assign(c, a);
+    if (!c.anrede && c.typ === 'Partner') c.anrede = 'Firma';
+  }
+  neuFormulieren(s, heute(), { alle: true });
 }

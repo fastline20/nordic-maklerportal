@@ -3,16 +3,17 @@ import { useStore, kontakt, objekt, uid, jetzt, parteienVonKontakt, objekteVonKo
 import { Btn, Field, Input, Select, Area, Modal, Seg, Tag, PageHead, initials, kb } from '../ui.jsx';
 import { ablegen } from '../lib/tresor.js';
 import { heute } from '../seed.js';
+import { freieFenster } from '../lib/dashboard.js';
+import { antwortText } from '../lib/texte.js';
 
+// Antwortentwurf: Anrede und Ton aus dem Kontakt, Zeiten aus dem echten Kalender
 function entwurf(s, th) {
-  const c = kontakt(s, th.contactId); const last = th.nachrichten.filter((n) => n.dir === 'in').at(-1)?.text?.toLowerCase() || '';
-  const vor = c ? c.name.replace(/^(Dr\.\s*)?/, '').split(' ')[0] : '';
-  const o = objekt(s, th.objektId);
-  if (/noch zu haben|verfügbar|frei/.test(last)) return `Guten Morgen ${vor}, ja, das Haus${o ? ' in ' + o.ort : ''} ist noch verfügbar. Heute passt es um 17:30 Uhr, soll ich Sie eintragen? Viele Grüße, Nele`;
-  if (/besichtigung/.test(last)) return `Guten Tag, vielen Dank für Ihr Interesse. Für eine Besichtigung habe ich Mittwoch 16:00 Uhr (Sammeltermin) oder Donnerstag 10:00 Uhr frei. Was passt Ihnen? Viele Grüße, Nele`;
-  if (/preis/.test(last)) return `Hallo ${vor}, gern. Ich bereite die Rückmeldungen aus der Besichtigung auf und rufe Sie und Ihren Mann morgen Vormittag an. Viele Grüße, Nele`;
-  if (/wohnung|zimmer/.test(last)) return 'Moin, danke für Ihre Nachricht. Gerade habe ich eine Altbauwohnung in Kiel (3 Zimmer, Balkon). Darf ich Sie in meine Suchkartei aufnehmen? Dann schicke ich Ihnen das Exposé. Viele Grüße, Nele';
-  return `Hallo ${vor}, vielen Dank für Ihre Nachricht. Ich melde mich heute noch bei Ihnen. Viele Grüße, Nele`;
+  const c = kontakt(s, th.contactId);
+  const letzte = th.nachrichten.filter((n) => n.dir === 'in').at(-1);
+  const h = heute();
+  const slots = freieFenster(s.events, h, { tage: 5, dauer: 45 }).filter((x) => x.tag > h || x.von >= new Date().toTimeString().slice(0, 5));
+  const o = objekt(s, th.objektId) || (/wohnung/i.test(letzte?.text || '') ? s.objects.find((x) => /wohnung/i.test(x.titel) && ['Vermarktung', 'Besichtigung'].includes(x.status)) : null);
+  return antwortText({ c: c || { id: th.id, name: '' }, o, letzte: letzte?.text || '', slots, h, kanal: letzte?.kanal === 'Mail' ? 'Mail' : 'WhatsApp' });
 }
 
 export default function Kommunikation() {

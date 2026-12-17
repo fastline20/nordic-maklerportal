@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore, kontakt, objekt, uid, jetzt } from '../store.jsx';
 import { Btn, Field, Input, Modal, Seg, Tag, PageHead, Check, eur } from '../ui.jsx';
 import { passung, treffer } from '../lib/match.js';
+import { suchkundenText } from '../lib/texte.js';
 
 const ARTEN = ['Einfamilienhaus', 'Doppelhaushälfte', 'Reihenendhaus', 'Reihenmittelhaus', 'Etagenwohnung', 'Grundstück'];
 const ORTE = ['Kiel', 'Eckernförde', 'Rendsburg', 'Gettorf'];
@@ -13,7 +14,7 @@ export default function Suchkunden() {
   const objId = objekt(s, route.id) ? route.id : 'NI-1042';
   const o = objekt(s, objId);
   const senden = (c, ob) => {
-    upd((n) => { let th = n.threads.find((t) => t.contactId === c.id); if (!th) { th = { id: uid('th'), contactId: c.id, ordner: 'Posteingang', ungelesen: false, objektId: ob.id, nachrichten: [] }; n.threads.unshift(th); } th.nachrichten.push({ id: uid('n'), kanal: 'Mail', dir: 'out', zeit: jetzt(), text: `Angebot: ${ob.titel} in ${ob.ort}, ${ob.wf} m², ${ob.zimmer} Zimmer, ${ob.preis.toLocaleString('de-DE')} €. Exposé mit Widerrufsbelehrung im Anhang.` }); (n.angebote ||= []).push(c.id + ':' + ob.id); });
+    upd((n) => { let th = n.threads.find((t) => t.contactId === c.id); if (!th) { th = { id: uid('th'), contactId: c.id, ordner: 'Posteingang', ungelesen: false, objektId: ob.id, nachrichten: [] }; n.threads.unshift(th); } th.nachrichten.push({ id: uid('n'), kanal: 'Mail', dir: 'out', zeit: jetzt(), text: suchkundenText({ c, o: ob, profil: n.suchprofile.find((p) => p.contactId === c.id) }) }); (n.angebote ||= []).push(c.id + ':' + ob.id); });
     log(`Angebot ${ob.id} an ${c.name} (simuliert)`, ['suchkunden', ob.id]); toast(`Angebot an ${c.name} gesendet (simuliert)`);
   };
   const angeboten = (cid, oid) => (s.angebote || []).includes(cid + ':' + oid);

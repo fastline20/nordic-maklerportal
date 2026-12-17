@@ -40,13 +40,13 @@ function Entwurf({ e }) {
     const x = n.entwuerfe.find((y) => y.id === e.id); x.antwort = { art, wert, t: jetzt() };
     const th = n.threads.find((t) => t.contactId === e.an);
     if (art === 'erinnerung') {
-      th?.nachrichten.push({ id: uid('n'), kanal: 'WhatsApp', dir: 'in', zeit: jetzt(), text: wert === 'ja' ? '1' : '2, leider klappt es nicht', simuliert: true });
+      th?.nachrichten.push({ id: uid('n'), kanal: 'WhatsApp', dir: 'in', zeit: jetzt(), text: wert === 'ja' ? 'Danke für die Erinnerung, wir sind pünktlich da!' : 'Oh je, bei uns ist leider etwas dazwischengekommen. Können wir einen neuen Termin finden?', simuliert: true });
       const ev2 = n.events.find((y) => y.id === e.aktion.eventId);
       if (wert === 'nein' && ev2) { ev2.teilnehmer = (ev2.teilnehmer || []).filter((id) => id !== e.an); if (!ev2.teilnehmer.length) ev2.status = 'abgesagt'; }
       n.aktivitaeten.unshift({ t: jetzt(), text: `${c?.name}: ${wert === 'ja' ? 'bestätigt' : 'abgesagt'} (${ev2?.titel})${wert === 'nein' && ev2?.status === 'abgesagt' ? ', Termin frei' : ''}`, ref: ['kalender', ev2?.tag, ev2?.id] });
     }
     if (art === 'feedback') {
-      th?.nachrichten.push({ id: uid('n'), kanal: 'WhatsApp', dir: 'in', zeit: jetzt(), text: `${wert.note} · ${wert.text}`, simuliert: true });
+      th?.nachrichten.push({ id: uid('n'), kanal: 'WhatsApp', dir: 'in', zeit: jetzt(), text: wert.text, simuliert: true });
       const ob = n.objects.find((y) => y.id === e.objektId); (ob.feedback ||= []).unshift({ contactId: e.an, note: wert.note, text: wert.text, datum: heute() });
       n.aktivitaeten.unshift({ t: jetzt(), text: `Feedback von ${c?.name} zu ${e.objektId}: ${wert.note} von 5`, ref: ['objekte', e.objektId] });
     }
@@ -66,7 +66,7 @@ function Entwurf({ e }) {
         <Btn ghost onClick={() => { verwerfen(e.id); log('Entwurf verworfen: ' + e.betreff); }}>Verwerfen</Btn>
         {e.sendeAm && <span className="tiny muted">geplant für {new Date(e.sendeAm + 'T12:00').toLocaleDateString('de-DE')}</span>}
       </div>}
-      {e.status === 'freigegeben' && e.aktion?.art === 'erinnerung' && !e.antwort && <div className="row wrap"><span className="small muted">Antwort simulieren:</span><Btn sm onClick={() => antwort('erinnerung', 'ja')}>1 · kommt</Btn><Btn sm onClick={() => antwort('erinnerung', 'nein')}>2 · sagt ab</Btn></div>}
+      {e.status === 'freigegeben' && e.aktion?.art === 'erinnerung' && !e.antwort && <div className="row wrap"><span className="small muted">Antwort simulieren:</span><Btn sm onClick={() => antwort('erinnerung', 'ja')}>kommt</Btn><Btn sm onClick={() => antwort('erinnerung', 'nein')}>sagt ab</Btn></div>}
       {e.status === 'freigegeben' && e.aktion?.art === 'feedback' && !e.antwort && <FeedbackErfassen onOk={(w) => antwort('feedback', w)} />}
       {e.antwort && <div className="note small">Antwort: {e.antwort.art === 'erinnerung' ? (e.antwort.wert === 'ja' ? 'kommt' : 'sagt ab' + (ev?.status === 'abgesagt' ? '; Termin ist wieder frei' : '; Platz im Termin frei')) : `${e.antwort.wert.note} von 5 · ${e.antwort.wert.text}`}</div>}
     </div>
@@ -76,7 +76,7 @@ function Entwurf({ e }) {
 function FeedbackErfassen({ onOk }) {
   const [note, setNote] = useState(4); const [text, setText] = useState('');
   return (
-    <div className="row wrap"><span className="small muted">Antwort erfassen:</span>
+    <div className="row wrap"><span className="small muted">Antwort erfassen, Interesse nach Ihrem Eindruck:</span>
       <Seg value={String(note)} onChange={(v) => setNote(Number(v))} options={['1', '2', '3', '4', '5']} />
       <input className="in" style={{ maxWidth: 260 }} value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. Garten toll, Küche alt" />
       <Btn sm disabled={!text} onClick={() => onOk({ note, text })}>Speichern</Btn>

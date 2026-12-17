@@ -4,6 +4,7 @@ import { Btn, PageHead, Tabs, Select, eur, num } from '../ui.jsx';
 import { nebenkosten, finanzierung, kaufpreisaufteilung, NEBENKOSTEN_STANDARD } from '../lib/runde6.js';
 import { sachwert } from '../lib/wert.js';
 import { provisionSatz } from '../lib/dashboard.js';
+import { finanzierungText } from '../lib/texte.js';
 
 // Bodenrichtwerte als Muster je Ort (€/m²); im Echtbetrieb aus BORIS-SH bzw. der Wertermittlung
 const BRW = { Kiel: 520, Eckernförde: 390, Rendsburg: 160, Gettorf: 235, Büdelsdorf: 150 };
@@ -42,7 +43,7 @@ function Rechner({ o }) {
   const anKlein = () => {
     const klein = s.contacts.find((c) => c.tags.includes('Finanzierung') && c.typ === 'Partner');
     if (!klein) return;
-    upd((n) => neuerEntwurf(n, { auto: 'anfrage', ref: `finanzierung:${o.id}:${Date.now()}`, kanal: 'Mail', an: klein.id, objektId: o.id, betreff: `Finanzierungsanfrage ${o.titel}`, text: `Hallo,\n\nfür einen Interessenten an ${o.titel} (${o.ort}) bitte ich um ein Finanzierungsangebot:\n\nKaufpreis ${eur(preis)}, Nebenkosten ${eur(nk.summe)}, Eigenkapital ${eur(zahl(f.ek))}\nDarlehen ${eur(fin.darlehen)}, Wunsch: ${f.jahre} Jahre Zinsbindung, ${f.tilgung} % Tilgung\n\nKontaktdaten des Interessenten folgen nach dessen Einwilligung.\n\nViele Grüße\nNele` }));
+    upd((n) => neuerEntwurf(n, { auto: 'anfrage', ref: `finanzierung:${o.id}:${Date.now()}`, kanal: 'Mail', an: klein.id, objektId: o.id, betreff: `Finanzierungsanfrage ${o.titel}`, text: finanzierungText({ c: klein, o, kaufpreis: preis, nebenkosten: nk.summe, ek: zahl(f.ek), darlehen: fin.darlehen, jahre: f.jahre, tilgung: f.tilgung }) }));
     toast('Anfrage an Dr. Klein liegt als Entwurf unter „Freigaben“');
   };
   return (

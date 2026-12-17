@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore, kontakt, objekt, jetzt, uid, neuerEntwurf, eigentuemerVon, kaeuferVon } from '../store.jsx';
 import { Btn, PageHead, Tag } from '../ui.jsx';
 import { heute } from '../seed.js';
+import { uebergabeText } from '../lib/texte.js';
 
 const ZAEHLER = ['Strom', 'Wasser', 'Gas', 'Wärmemengenzähler'];
 const SCHLUESSEL = ['Haustür', 'Wohnungstür', 'Briefkasten', 'Keller', 'Garage', 'Fenstergriffe'];
@@ -74,7 +75,7 @@ function Protokoll({ o }) {
   const fehlt = [!u.zaehler.every((z) => z.stand) && 'Zählerstände', !u.unterschriften.v && 'Unterschrift Verkäufer', !u.unterschriften.k && 'Unterschrift Käufer'].filter(Boolean);
   const abschliessen = () => {
     set((x) => { x.abgeschlossen = jetzt(); });
-    upd((n) => { for (const cid of [...verk, ...kaeu]) neuerEntwurf(n, { auto: 'uebergabe', ref: `uebergabe:${o.id}:${cid}`, kanal: 'Mail', an: cid, objektId: o.id, betreff: `Übergabeprotokoll ${o.titel}`, text: `Guten Tag ${kontakt(n, cid)?.name},\n\nanbei das Übergabeprotokoll vom ${new Date(u.datum + 'T12:00').toLocaleDateString('de-DE')} mit allen Zählerständen, Schlüsseln und Fotos. Bitte melden Sie die Zählerstände bei den Versorgern um.\n\nViele Grüße\nNele` }); });
+    upd((n) => { for (const cid of [...verk, ...kaeu]) neuerEntwurf(n, { auto: 'uebergabe', ref: `uebergabe:${o.id}:${cid}`, kanal: 'Mail', an: cid, objektId: o.id, betreff: `Übergabeprotokoll ${o.titel}`, text: uebergabeText({ c: kontakt(n, cid), o, datum: u.datum, kaeufer: kaeu.includes(cid) }) }); });
     log(`Übergabe ${o.id} abgeschlossen`, ['uebergabe', o.id]);
     toast('Protokoll abgeschlossen; Zusendung an beide Seiten liegt unter „Freigaben“');
   };

@@ -2,6 +2,7 @@ import { useStore, kontakt, objekt, neuerEntwurf, eigentuemerVon } from '../stor
 import { Btn, PageHead, Tag, eur } from '../ui.jsx';
 import { heute } from '../seed.js';
 import { unterlagenAmpel, fristenStatus, eigentuemerbericht, tageZwischen } from '../lib/extras.js';
+import { cockpitText } from '../lib/texte.js';
 
 // 2 · Verkäufer-Cockpit: so sieht der Eigentümer sein Objekt (nur lesen, ohne Daten der Interessenten)
 export default function Cockpit() {
@@ -16,7 +17,7 @@ export default function Cockpit() {
   const eig = eigentuemerVon(s, o);
   const freigegeben = s.cockpitZugang?.[o.id];
   const zugang = () => {
-    upd((n) => { for (const cid of eig) neuerEntwurf(n, { auto: 'bericht', ref: `cockpit:${o.id}:${cid}`, kanal: 'Mail', an: cid, objektId: o.id, betreff: `Ihr Zugang zum Verkaufsstand ${o.titel}`, text: `Guten Tag ${kontakt(n, cid)?.name},\n\nab sofort sehen Sie den Stand Ihres Verkaufs jederzeit online: Aufrufe, Anfragen, Besichtigungen, Rückmeldungen und offene Unterlagen.\n\nIhr persönlicher Link: https://[portal-adresse]/cockpit/${o.id} (Anmeldung mit Code per SMS)\n\nViele Grüße\nNele` }); (n.cockpitZugang ||= {})[o.id] = h; });
+    upd((n) => { for (const cid of eig) neuerEntwurf(n, { auto: 'bericht', ref: `cockpit:${o.id}:${cid}`, kanal: 'Mail', an: cid, objektId: o.id, betreff: `Ihr Zugang zum Verkaufsstand ${o.titel}`, text: cockpitText({ c: kontakt(n, cid), o, link: `https://[portal-adresse]/cockpit/${o.id}` }) }); (n.cockpitZugang ||= {})[o.id] = h; });
     toast('Einladung liegt als Entwurf unter „Freigaben“');
   };
   const quote = o.views ? (o.anfragen / o.views) * 100 : 0;

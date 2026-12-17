@@ -4,6 +4,7 @@ import { Btn, PageHead, Tag, Select, Modal, Field } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
 import { DOKUMENTE, dokumentText } from '../lib/runde6.js';
 import { Unterschrift } from './Uebergabe.jsx';
+import { signaturText } from '../lib/texte.js';
 
 // 9 · E-Signatur nach Vorbild FASTLINE Sign: Link per Mail, Bestätigungscode, gezeichnete Unterschrift,
 // versiegeltes Dokument mit Prüfprotokoll (Prüfwerte SHA-256). Im Prototyp läuft die Kundenseite in der App.
@@ -60,7 +61,7 @@ function Neu({ onClose }) {
     const id = uid('sg');
     upd((n) => {
       n.signaturen.unshift({ id, dokument: art, objektId: oid, an, status: 'angelegt', erstellt: heute(), gueltigBis: addTage(heute(), 14), token: uid('tk'), protokoll: [{ t: jetzt(), text: 'Anfrage angelegt' }] });
-      neuerEntwurf(n, { auto: 'dokumente', ref: `signatur:${id}`, kanal: 'Mail', an, objektId: oid, betreff: `${art} zur Unterschrift: ${o.titel}`, text: `Guten Tag ${kontakt(n, an)?.name},\n\nbitte unterschreiben Sie den ${art} für ${o.titel} digital. Über den Link sehen Sie das Dokument, bestätigen Ihre Mailadresse mit einem Code und unterschreiben auf dem Bildschirm:\n\nhttps://sign.[nordic-domain]/s/•••• (persönlich, gültig 14 Tage)\n\nIch frage Sie nie nach Passwörtern. Bei Fragen rufen Sie mich gern an.\n\nViele Grüße\nNele`, aktion: { art: 'signatur', id } });
+      neuerEntwurf(n, { auto: 'dokumente', ref: `signatur:${id}`, kanal: 'Mail', an, objektId: oid, betreff: `${art} zur Unterschrift: ${o.titel}`, text: signaturText({ c: kontakt(n, an), o, dokument: art }), aktion: { art: 'signatur', id } });
     });
     toast('Einladung liegt als Entwurf unter „Freigaben“; nach dem Ja gilt sie als versendet');
     onClose();

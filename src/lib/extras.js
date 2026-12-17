@@ -7,6 +7,8 @@ const addTage = (s, n) => { const d = tag(s); d.setDate(d.getDate() + n); return
 const eur = (v) => Math.round(v).toLocaleString('de-DE') + ' €';
 const vorname = (name = '') => name.replace(/^(Dr\.|Familie|Ehepaar|Herr|Frau)\s*/, '').split(/\s+/)[0];
 
+import { berichtText } from './texte.js';
+
 // Luftlinie in km
 export function km(a, b) {
   const R = 6371, r = Math.PI / 180;
@@ -172,24 +174,14 @@ export function erkenneDokument(name, objektIds = []) {
 }
 
 // A3 · Wöchentlicher Eigentümerbericht
-export function eigentuemerbericht(s, o, h) {
+export function eigentuemerbericht(s, o, h, c = null) {
   const fb = (s.besichtigungsProtokolle || []).filter((p) => p.objektId === o.id && tageZwischen(p.datum, h) <= 7);
   const stimmen = fb.flatMap((p) => p.personen.filter((x) => x.da && x.notiz).map((x) => `„${x.notiz}“`)).slice(0, 3);
-  const termine = s.events.filter((e) => e.objektId === o.id && e.tag > h && e.tag <= addTage(h, 7) && e.status !== 'abgesagt');
+  const naechste = s.events.filter((e) => e.objektId === o.id && e.tag > h && e.tag <= addTage(h, 7) && e.status !== 'abgesagt');
   const offen = unterlagenAmpel(o, h).zeilen.filter((z) => z.farbe !== 'gruen' && z.quelle === 'Eigentümer').map((z) => z.name);
-  const z = [
-    `Wochenbericht ${o.titel} (${o.id}), Stand ${new Date(h + 'T12:00').toLocaleDateString('de-DE')}`,
-    '',
-    `Seit Vermarktungsstart: ${o.views} Aufrufe, ${o.anfragen} Anfragen, ${o.besichtigungen} Besichtigungen.`,
-    fb.length ? `Diese Woche ${fb.reduce((a, p) => a + p.personen.filter((x) => x.da).length, 0)} Besucher bei ${fb.length} Besichtigung(en).` : 'Diese Woche keine Besichtigung.',
-    stimmen.length ? 'Rückmeldungen: ' + stimmen.join(' ') : '',
-    termine.length ? 'Nächste Termine: ' + termine.map((e) => `${new Date(e.tag + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })} ${e.start} ${e.titel}`).join('; ') + '.' : '',
-    offen.length ? 'Von Ihnen brauche ich noch: ' + offen.join(', ') + '.' : '',
-    '',
-    'Bei Fragen rufen Sie mich gern an.',
-    'Viele Grüße, Nele'
-  ];
-  return z.filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0)).join('\n');
+  const besuche = fb.reduce((a, p) => a + p.personen.filter((x) => x.da).length, 0);
+  const eig = c || s.contacts.find((x) => o.beteiligte.some((b) => b.ref === x.id && b.rolle === 'Eigentümer'));
+  return berichtText({ c: eig, o, h, besuche, termineAnz: fb.length, stimmen, naechste, offen });
 }
 
 // A10 · Morgenbriefing: fünf Zeilen, das Wichtigste zuerst

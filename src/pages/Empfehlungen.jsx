@@ -2,6 +2,7 @@ import { useStore, kontakt, neuerEntwurf, personenVonObjekt } from '../store.jsx
 import { Btn, PageHead, Tag } from '../ui.jsx';
 import { heute } from '../seed.js';
 import { tageZwischen, vorname } from '../lib/extras.js';
+import { empfehlungText } from '../lib/texte.js';
 
 const STATUS = { offen: ['', 'noch nicht gefragt'], gefragt: ['gelb', 'gefragt'], bewertet: ['gruen', 'Bewertung erhalten'], empfohlen: ['gruen', 'hat empfohlen'], nein: ['grau', 'möchte nicht'] };
 
@@ -19,7 +20,7 @@ export default function Empfehlungen() {
   const setSt = (cid, status) => upd((n) => { n.empfehlungen[cid] = { ...(n.empfehlungen[cid] || {}), status, datum: h }; });
   const bitten = (k) => {
     const c = kontakt(s, k.cid);
-    upd((n) => { neuerEntwurf(n, { auto: 'anlaesse', ref: `bewertung:${k.cid}:${h}`, kanal: 'WhatsApp', an: k.cid, objektId: k.o?.id || null, betreff: `Bitte um Bewertung (${c.name})`, text: `Hallo ${vorname(c.name)}, ich hoffe, Sie fühlen sich ${k.rolle === 'Käufer' ? 'im neuen Zuhause' : 'mit dem Verkauf'} gut aufgehoben! Wenn Sie zufrieden waren, würde mir eine kurze Google-Bewertung sehr helfen: ${n.settings.bewertungsLink}\nUnd falls jemand in Ihrem Umfeld verkaufen möchte: Ich freue mich über jede Empfehlung. Herzliche Grüße, Nele` }); n.empfehlungen[k.cid] = { status: 'gefragt', datum: h }; });
+    upd((n) => { neuerEntwurf(n, { auto: 'anlaesse', ref: `bewertung:${k.cid}:${h}`, kanal: 'WhatsApp', an: k.cid, objektId: k.o?.id || null, betreff: `Bitte um Bewertung (${c.name})`, text: empfehlungText({ c, o: k.o, rolle: k.rolle, link: n.settings.bewertungsLink }) }); n.empfehlungen[k.cid] = { status: 'gefragt', datum: h }; });
     toast('Bitte um Bewertung liegt als Entwurf unter „Freigaben“');
   };
   const herkunft = s.contacts.filter((c) => /empfehlung/i.test(c.quelle || ''));
