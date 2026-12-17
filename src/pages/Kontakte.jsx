@@ -19,14 +19,14 @@ export default function Kontakte() {
         {ansicht === 'kontakte' && <Btn p onClick={() => setNeu(true)}>+ Kontakt</Btn>}
       </PageHead>
       {ansicht === 'parteien' ? <Parteien /> : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 330px) 1fr', gap: 16, alignItems: 'start' }}>
+        <div className={'split' + (route.id ? ' sel' : '')} style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 330px) 1fr', gap: 16, alignItems: 'start' }}>
           <div className="col">
             <div className="row"><Input value={q} onChange={setQ} placeholder="Filtern" /><Select value={typ} onChange={setTyp} options={[['', 'Alle'], ...TYPEN]} /></div>
             <div className="card pad0 list">{liste.map((c) => (
               <div key={c.id} className={'li' + (sel?.id === c.id ? ' on' : '')} onClick={() => go('kontakte', c.id)}><div className="av">{initials(c.name)}</div><div className="grow"><div className="t">{c.name}</div><div className="small muted">{c.typ} · {c.status}</div></div></div>
             ))}</div>
           </div>
-          {sel ? <Detail key={sel.id} c={sel} /> : <div className="card empty">Kontakt wählen</div>}
+          <div className="split-d"><button className="mback" onClick={() => go('kontakte')}>‹ Alle Kontakte</button>{sel ? <Detail key={sel.id} c={sel} /> : <div className="card empty">Kontakt wählen</div>}</div>
         </div>
       )}
       {neu && <NeuerKontakt onClose={() => setNeu(false)} />}
@@ -122,9 +122,9 @@ function Parteien() {
   const neu = () => { const id = 'p' + Date.now(); upd((n) => { n.parties.push({ id, name: 'Neue Partei', typ: 'Ehepaar', regel: '', members: [] }); }); go('kontakte', id); };
   const u = (fn) => upd((n) => fn(n.parties.find((p) => p.id === sel.id)));
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 300px) 1fr', gap: 16, alignItems: 'start' }}>
+    <div className={'split' + (route.id?.startsWith('p') ? ' sel' : '')} style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 300px) 1fr', gap: 16, alignItems: 'start' }}>
       <div className="col"><div className="card pad0 list">{s.parties.map((p) => <div key={p.id} className={'li' + (sel?.id === p.id ? ' on' : '')} onClick={() => go('kontakte', p.id)}><div className="grow"><div className="t">{p.name}</div><div className="small muted">{p.typ} · {p.members.length} Personen</div></div></div>)}</div><Btn onClick={neu}>+ Partei</Btn></div>
-      {sel && (
+      <div className="split-d"><button className="mback" onClick={() => go('kontakte')}>‹ Alle Parteien</button>{sel && (
         <div className="card col">
           <div className="g2">
             <Field label="Name"><Input value={sel.name} onChange={(v) => u((p) => { p.name = v; })} /></Field>
@@ -143,7 +143,7 @@ function Parteien() {
           <h3>An Objekten beteiligt</h3>
           {s.objects.filter((o) => o.beteiligte.some((b) => b.ref === sel.id)).map((o) => <div key={o.id} className="row" style={{ cursor: 'pointer' }} onClick={() => go('objekte', o.id, 'beteiligte')}><b>{o.id}</b> {o.titel} <Tag c="grau">{o.beteiligte.find((b) => b.ref === sel.id).rolle}</Tag></div>)}
         </div>
-      )}
+      )}</div>
     </div>
   );
 }

@@ -22,7 +22,7 @@ export default function Aufgaben() {
         <Select value={obj} onChange={setObj} options={[['', 'Alle Objekte'], ...s.objects.map((o) => [o.id, o.id + ' ' + o.ort])]} />
         <Btn p onClick={() => setNeu(true)}>+ Aufgabe</Btn>
       </PageHead>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: 16, alignItems: 'start' }}>
+      <div className={'split' + (route.id && route.id !== 'neu' ? ' sel' : '')} style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: 16, alignItems: 'start' }}>
         <div className="card pad0 list">
           {liste.map((t) => (
             <div key={t.id} className={'li' + (sel?.id === t.id ? ' on' : '')} onClick={() => go('aufgaben', t.id)}>
@@ -36,7 +36,7 @@ export default function Aufgaben() {
           ))}
           {!liste.length && <div className="empty">Keine Aufgaben in dieser Ansicht.</div>}
         </div>
-        {sel ? <Detail key={sel.id} t={sel} /> : <div className="card empty">Aufgabe wählen</div>}
+        <div className="split-d"><button className="mback" onClick={() => go('aufgaben')}>‹ Alle Aufgaben</button>{sel ? <Detail key={sel.id} t={sel} /> : <div className="card empty">Aufgabe wählen</div>}</div>
       </div>
       {neu && <NeueAufgabe onClose={() => { setNeu(false); if (route.id === 'neu') go('aufgaben'); }} />}
     </div>

@@ -296,3 +296,53 @@ h3.sub { margin: 16px 0 4px; font-size: 13px; color: var(--petrol-dd); }
 .tscroll { overflow-x: auto; }
 @media (max-width: 900px) { .woche { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .woche { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Handy: Webapp-Hülle */
+.tabbar, .mlogo, .sheet-ov, .mback { display: none; }
+@media (max-width: 760px) {
+  html, body { overscroll-behavior-y: none; }
+  .shell { grid-template-columns: 1fr; height: 100dvh; }
+  .side { display: none; }
+  .main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .top { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; gap: 10px; }
+  .top .demo { display: none; }
+  .mlogo { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 9px; background: var(--petrol-d); color: #fff; font-weight: 700; }
+  .search { max-width: none; }
+  .page { padding: 14px 12px 24px; gap: 12px; }
+  .phead { align-items: flex-start; }
+  .phead h1 { font-size: 20px; }
+  .phead > .row { width: 100%; }
+  .card { padding: 14px; }
+  .card.pad0 { padding: 0; }
+  input.in, select.in, textarea.in, .search input, .assist .af input { font-size: 16px; }
+  table.t { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.t td { white-space: nowrap; }
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 1400; background: #fff; border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(0,0,0,.05); }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; border: 0; background: none; color: var(--ink-3); font-size: 11px; cursor: pointer; border-radius: 10px; min-height: 52px; }
+  .tabbar button.on { color: var(--petrol-dd); background: var(--petrol-ll); font-weight: 600; }
+  .tabbar .ic { position: relative; font-size: 19px; line-height: 1.2; }
+  .tabbar .ic i { position: absolute; top: -3px; right: -12px; font-style: normal; font-size: 10px; font-weight: 600; background: var(--petrol-d); color: #fff; border-radius: 99px; padding: 0 5px; line-height: 15px; }
+  .sheet-ov { display: block; position: fixed; inset: 0; z-index: 1450; background: rgba(20,30,30,.35); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; padding: 8px 12px calc(76px + env(safe-area-inset-bottom)); max-height: 80dvh; overflow-y: auto; animation: hoch .18s ease-out; }
+  .sheet .nav { color: var(--ink); font-size: 15px; padding: 12px 10px; }
+  .sheet .nav:hover { background: var(--petrol-ll); color: var(--ink); }
+  .sheet .nav.on { background: var(--petrol-l); color: var(--petrol-dd); }
+  .sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 2px auto 8px; }
+  .fab { right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 50px; height: 50px; }
+  .assist { top: 0; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); width: auto; max-height: none; border-radius: 0; border: 0; padding-top: env(safe-area-inset-top); z-index: 1460; }
+  .assist + .fab, .sheet-ov ~ .fab { display: none; }
+  .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 24px); }
+  .ov { padding: 0; place-items: end stretch; }
+  .modal, .modal.wide { width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0; }
+  .modal .mf { padding-bottom: calc(12px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .login { padding: 16px; }
+  .split { grid-template-columns: 1fr !important; }
+  .split.sel > :first-child, .split:not(.sel) > .split-d { display: none; }
+  .mback { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--petrol-d); font-weight: 500; padding: 4px 0 10px; cursor: pointer; font-size: 15px; }
+  .g4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi b { font-size: 21px; }
+  .woche { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 42%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+  .wtag { scroll-snap-align: start; }
+}
+@keyframes hoch { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }

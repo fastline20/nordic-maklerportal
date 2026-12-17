@@ -17,7 +17,7 @@ function konflikte(events) {
 
 export default function Kalender() {
   const { s, upd, go, route, toast, log } = useStore();
-  const [ansicht, setAnsicht] = useState('woche');
+  const [ansicht, setAnsicht] = useState(() => (window.matchMedia?.('(max-width: 760px)').matches ? 'tag' : 'woche'));
   const basis = route.id && /^\d{4}-/.test(route.id) ? route.id : heute();
   const tage = ansicht === 'woche' ? Array.from({ length: 6 }, (_, i) => addTage(montag(basis), i)) : [basis];
   const [neu, setNeu] = useState(null);

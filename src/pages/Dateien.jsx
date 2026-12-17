@@ -36,7 +36,7 @@ export default function Dateien() {
       <div className={'drop' + (over ? ' over' : '')} onClick={() => ref.current.click()} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); hoch([...e.dataTransfer.files]); }}>
         Dateien hierher ziehen. Sie werden im Browser mit AES-GCM verschlüsselt, bevor sie gespeichert werden{obj ? ` und an ${obj} gehängt` : ''}.
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(320px, 420px)', gap: 16, alignItems: 'start' }}>
+      <div className={'split' + (route.id ? ' sel' : '')} style={{ display: 'grid', gridTemplateColumns: '1fr minmax(320px, 420px)', gap: 16, alignItems: 'start' }}>
         <div className="card pad0">
           <table className="t"><thead><tr><th>Name</th><th>Art</th><th>Verknüpft mit</th><th className="right">Größe</th><th>Datum</th></tr></thead><tbody>
             {liste.map((f) => (
@@ -49,7 +49,7 @@ export default function Dateien() {
           </tbody></table>
           {!liste.length && <div className="empty">Keine Dateien.</div>}
         </div>
-        {sel ? <Detail key={sel.id} f={sel} /> : <div className="card empty">Datei wählen</div>}
+        <div className="split-d"><button className="mback" onClick={() => go('dateien')}>‹ Alle Dateien</button>{sel ? <Detail key={sel.id} f={sel} /> : <div className="card empty">Datei wählen</div>}</div>
       </div>
     </div>
   );

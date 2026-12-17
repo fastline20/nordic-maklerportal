@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore, uid } from '../store.jsx';
 import { Btn, Field, Input, Select, Area, Check, Tabs, Tag, PageHead, Modal } from '../ui.jsx';
 import { allesLoeschen } from '../lib/tresor.js';
+import { InstallHinweis } from '../pwa.jsx';
 
 export default function Einstellungen() {
   const { s, upd, toast, reset } = useStore();
@@ -10,7 +11,14 @@ export default function Einstellungen() {
   return (
     <div className="page">
       <PageHead title="Einstellungen" sub="Automationen, Textbausteine, Abwesenheit und Verbindungen." />
-      <Tabs value={tab} onChange={setTab} tabs={[['auto', 'Automationen'], ['text', 'Textbausteine'], ['abw', 'Abwesenheit'], ['verb', 'Verbindungen'], ['daten', 'Daten']]} />
+      <Tabs value={tab} onChange={setTab} tabs={[['auto', 'Automationen'], ['text', 'Textbausteine'], ['abw', 'Abwesenheit'], ['verb', 'Verbindungen'], ['app', 'App'], ['daten', 'Daten']]} />
+      {tab === 'app' && (
+        <div className="card col" style={{ maxWidth: 640 }}>
+          <h2 style={{ margin: 0 }}>Auf dem Handy als App</h2>
+          <p className="small muted" style={{ margin: 0 }}>Das Portal lässt sich wie eine App auf den Home-Bildschirm legen: eigenes Symbol, Vollbild ohne Browserleiste, startet auch ohne Netz. Die Daten bleiben verschlüsselt im Gerät; Wetter, Karten und Infrastruktur brauchen Netz.</p>
+          <InstallHinweis />
+        </div>
+      )}
       {tab === 'auto' && <div className="card col">{s.autos.map((a) => <div key={a.id} className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}><div className="grow"><b>{a.name}</b><div className="small muted">{a.text}</div></div><Check checked={a.an} onChange={(v) => { upd((n) => { n.autos.find((x) => x.id === a.id).an = v; }); toast(`${a.name} ${v ? 'eingeschaltet' : 'ausgeschaltet'}`); }}>{a.an ? 'an' : 'aus'}</Check></div>)}<p className="tiny muted" style={{ margin: 0 }}>Laufen im Echtbetrieb als Code in Vercel (Cron und Webhooks), nicht in Make.</p></div>}
       {tab === 'text' && (
         <div className="card col">

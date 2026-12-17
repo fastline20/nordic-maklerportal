@@ -26,7 +26,7 @@ export default function Kommunikation() {
       <PageHead title="Kommunikation" sub="WhatsApp, Mail, SMS und Telefon an einem Ort. Jede Nachricht hängt am Kontakt, an der Partei und am Objekt.">
         <Seg value={ordner} onChange={setOrdner} options={['Posteingang', 'Ungelesen', 'Nicht zugeordnet', 'Alle']} />
       </PageHead>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 330px) 1fr', gap: 16, alignItems: 'start' }}>
+      <div className={'split' + (route.id ? ' sel' : '')} style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 330px) 1fr', gap: 16, alignItems: 'start' }}>
         <div className="card pad0 list">
           {liste.map((th) => { const c = kontakt(s, th.contactId); const last = th.nachrichten.filter((n) => n.dir !== 'sys').at(-1); return (
             <div key={th.id} className={'li' + (sel?.id === th.id ? ' on' : '')} onClick={() => go('kommunikation', th.id)}>
@@ -35,7 +35,7 @@ export default function Kommunikation() {
             </div>); })}
           {!liste.length && <div className="empty">Leer</div>}
         </div>
-        {sel ? <Verlauf key={sel.id} th={sel} /> : <div className="card empty">Unterhaltung wählen</div>}
+        <div className="split-d"><button className="mback" onClick={() => go('kommunikation')}>‹ Alle Nachrichten</button>{sel ? <Verlauf key={sel.id} th={sel} /> : <div className="card empty">Unterhaltung wählen</div>}</div>
       </div>
     </div>
   );

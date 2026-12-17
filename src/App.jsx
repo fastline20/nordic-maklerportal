@@ -3,6 +3,7 @@ import { useStore } from './store.jsx';
 import { Btn, Field, Input } from './ui.jsx';
 import { verstehe } from './lib/assist.js';
 import { heute } from './seed.js';
+import { InstallHinweis } from './pwa.jsx';
 import Uebersicht from './pages/Uebersicht.jsx';
 import Aufgaben from './pages/Aufgaben.jsx';
 import Kommunikation from './pages/Kommunikation.jsx';
@@ -76,7 +77,7 @@ function Suche() {
   return (
     <div className="search">
       <span className="ico">⌕</span>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen: Kontakt, Objekt, Aufgabe, Datei, Nachricht" aria-label="Suche" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={window.matchMedia?.("(max-width: 760px)").matches ? "Suchen" : "Suchen: Kontakt, Objekt, Aufgabe, Datei, Nachricht"} aria-label="Suche" />
       {res.length > 0 && <div className="sres">{res.map((r, i) => <div key={i} onClick={() => { go(r[0], r[1]); setQ(''); }}><b>{r[2]}</b> <span className="small muted">{r[3]}</span></div>)}</div>}
     </div>
   );
@@ -138,6 +139,7 @@ export default function App() {
   const eintrag = NAV.find((n) => n[0] === route.page) || NAV[1];
   const Seite = eintrag[3];
   const zaehler = { aufgaben: s.tasks.filter((t) => !t.erledigt && t.faellig <= heute()).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
+  const abmelden = () => { try { sessionStorage.removeItem('nordic-login'); } catch { /* ohne Speicher */ } setDrin(false); };
   return (
     <div className="shell">
       <aside className="side">
@@ -149,15 +151,41 @@ export default function App() {
           <div>Nele · Nordic Immobilien</div>
           <div className="col" style={{ marginTop: 8, gap: 6 }}>
             <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={reset}>Musterdaten zurücksetzen</button>
-            <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={() => { try { sessionStorage.removeItem('nordic-login'); } catch { /* ohne Speicher */ } setDrin(false); }}>Abmelden</button>
+            <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={abmelden}>Abmelden</button>
           </div>
         </div>
       </aside>
       <main className="main">
-        <div className="top"><Suche /><span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
+        <div className="top"><div className="mlogo" aria-hidden>N</div><Suche /><span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
         <Seite key={eintrag[0]} />
       </main>
+      <MobilNav aktiv={eintrag[0]} zaehler={zaehler} abmelden={abmelden} />
       <Assistentin />
     </div>
+  );
+}
+
+// Untere Leiste auf dem Handy: die vier Bereiche des Alltags und „Mehr“ für alles andere.
+const TABS = [['uebersicht', 'Heute', '◎'], ['aufgaben', 'Aufgaben', '✓'], ['kommunikation', 'Nachrichten', '✉'], ['kalender', 'Kalender', '▦']];
+function MobilNav({ aktiv, zaehler, abmelden }) {
+  const { go, reset } = useStore();
+  const [mehr, setMehr] = useState(false);
+  const inTabs = TABS.some((t) => t[0] === aktiv);
+  useEffect(() => { setMehr(false); }, [aktiv]);
+  return (
+    <>
+      <nav className="tabbar" aria-label="Hauptnavigation">
+        {TABS.map(([k, l, ic]) => <button key={k} className={aktiv === k ? 'on' : ''} onClick={() => go(k)}><span className="ic">{ic}{zaehler[k] > 0 && <i>{zaehler[k]}</i>}</span>{l}</button>)}
+        <button className={!inTabs || mehr ? 'on' : ''} onClick={() => setMehr(!mehr)} aria-expanded={mehr}><span className="ic">☰{zaehler.ki > 0 && <i>{zaehler.ki}</i>}</span>Mehr</button>
+      </nav>
+      {mehr && <div className="sheet-ov" onClick={(e) => e.target === e.currentTarget && setMehr(false)}>
+        <div className="sheet" role="dialog" aria-label="Alle Bereiche">
+          <div className="sheet-grip" />
+          {NAV.filter((n) => n.length > 1 && !TABS.some((t) => t[0] === n[0])).map((n) => <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>)}
+          <InstallHinweis kompakt />
+          <div className="row" style={{ padding: '12px 4px 0', borderTop: '1px solid var(--line)', marginTop: 8 }}><button className="btn sm" onClick={reset}>Musterdaten zurücksetzen</button><button className="btn sm" onClick={abmelden}>Abmelden</button></div>
+        </div>
+      </div>}
+    </>
   );
 }
