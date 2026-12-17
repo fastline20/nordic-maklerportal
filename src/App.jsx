@@ -34,6 +34,7 @@ import Pipeline from './pages/Pipeline.jsx';
 import Vertretung from './pages/Vertretung.jsx';
 import Datenschutz from './pages/Datenschutz.jsx';
 import Wissen from './pages/Wissen.jsx';
+import { istDringend } from './lib/aufgaben.js';
 
 const NAV = [
   ['Arbeit'],
@@ -178,14 +179,15 @@ export default function App() {
   const eintrag = NAV.find((n) => n[0] === route.page) || NAV[1];
   const Seite = eintrag[3];
   const aktiv = eintrag[5] || eintrag[0];
-  const zaehler = { freigaben: (s.entwuerfe || []).filter((e) => e.status === 'offen').length, aufgaben: s.tasks.filter((t) => !t.erledigt && t.faellig <= heute()).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
+  const zaehler = { freigaben: (s.entwuerfe || []).filter((e) => e.status === 'offen').length, aufgaben: s.tasks.filter((t) => !t.erledigt && (t.faellig <= heute() || istDringend(t, heute()))).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
+  const warn = { aufgaben: s.tasks.filter((t) => istDringend(t, heute())).length };
   const abmelden = () => { try { sessionStorage.removeItem('nordic-login'); } catch { /* ohne Speicher */ } setDrin(false); };
   return (
     <div className="shell">
       <aside className="side">
         <div className="brand"><div className="logo">N</div><div><b>NORDIC</b><span>Maklerportal</span></div></div>
         {SICHTBAR.map((n) => n.length === 1 ? <div key={n[0]} className="navsec">{n[0]}</div> : (
-          <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>
+          <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className={'cnt' + (warn[n[0]] ? ' rot' : '')} title={warn[n[0]] ? `${warn[n[0]]} dringend` : undefined}>{zaehler[n[0]]}</span>}</button>
         ))}
         <div className="foot">
           <div>Nele · Nordic Immobilien</div>
@@ -199,7 +201,7 @@ export default function App() {
         <div className="top"><div className="mlogo" aria-hidden>N</div><Suche />{s.settings.vertretung?.aktiv && <button className="demo vtr" onClick={() => go('vertretung')}>Urlaub bis {new Date(s.settings.vertretung.bis + 'T12:00').toLocaleDateString('de-DE')}</button>}<span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
         <Seite key={eintrag[0]} />
       </main>
-      <MobilNav aktiv={aktiv} zaehler={zaehler} abmelden={abmelden} />
+      <MobilNav aktiv={aktiv} zaehler={zaehler} warn={warn} abmelden={abmelden} />
       <Assistentin />
     </div>
   );
@@ -207,7 +209,7 @@ export default function App() {
 
 // Untere Leiste auf dem Handy: die vier Bereiche des Alltags und „Mehr“ für alles andere.
 const TABS = [['uebersicht', 'Heute', '◎'], ['aufgaben', 'Aufgaben', '✓'], ['kommunikation', 'Nachrichten', '✉'], ['kalender', 'Kalender', '▦']];
-function MobilNav({ aktiv, zaehler, abmelden }) {
+function MobilNav({ aktiv, zaehler, warn = {}, abmelden }) {
   const { go, reset } = useStore();
   const [mehr, setMehr] = useState(false);
   const inTabs = TABS.some((t) => t[0] === aktiv);
@@ -215,7 +217,7 @@ function MobilNav({ aktiv, zaehler, abmelden }) {
   return (
     <>
       <nav className="tabbar" aria-label="Hauptnavigation">
-        {TABS.map(([k, l, ic]) => <button key={k} className={aktiv === k ? 'on' : ''} onClick={() => go(k)}><span className="ic">{ic}{zaehler[k] > 0 && <i>{zaehler[k]}</i>}</span>{l}</button>)}
+        {TABS.map(([k, l, ic]) => <button key={k} className={aktiv === k ? 'on' : ''} onClick={() => go(k)}><span className="ic">{ic}{zaehler[k] > 0 && <i className={warn[k] ? 'rot' : ''}>{zaehler[k]}</i>}</span>{l}</button>)}
         <button className={!inTabs || mehr ? 'on' : ''} onClick={() => setMehr(!mehr)} aria-expanded={mehr}><span className="ic">☰{zaehler.ki + zaehler.freigaben > 0 && <i>{zaehler.ki + zaehler.freigaben}</i>}</span>Mehr</button>
       </nav>
       {mehr && <div className="sheet-ov" onClick={(e) => e.target === e.currentTarget && setMehr(false)}>

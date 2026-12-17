@@ -70,7 +70,7 @@ export function StoreProvider({ children }) {
       if (text != null) e.text = text;
       e.status = 'freigegeben'; e.freigegeben = jetzt();
       if (e.typ === 'aufgabe') {
-        n.tasks.unshift({ id: uid('t'), titel: e.betreff, typ: 'allgemein', faellig: heute(), objektId: e.objektId, contactId: null, vorgangId: n.deals.find((d) => d.objektId === e.objektId)?.id || null, quelle: 'Automatik', erledigt: false, ki: '', schritte: [{ l: e.text, d: false }], log: [{ t: jetzt(), who: 'Automatik', text: 'Aus ' + (AUTOMATIONEN.find((a) => a.key === e.auto)?.name || 'Automation') }] });
+        n.tasks.unshift({ id: uid('t'), titel: e.betreff, typ: 'allgemein', faellig: heute(), dringend: e.auto === 'fristen', objektId: e.objektId, contactId: null, vorgangId: n.deals.find((d) => d.objektId === e.objektId)?.id || null, quelle: 'Automatik', erledigt: false, ki: '', schritte: [{ l: e.text, d: false }], log: [{ t: jetzt(), who: 'Automatik', text: 'Aus ' + (AUTOMATIONEN.find((a) => a.key === e.auto)?.name || 'Automation') }] });
       } else {
         let th = n.threads.find((t) => t.contactId === e.an);
         if (!th) { th = { id: uid('th'), contactId: e.an, ordner: 'Posteingang', ungelesen: false, objektId: e.objektId, nachrichten: [] }; n.threads.unshift(th); }

@@ -333,6 +333,7 @@ h3.sub { margin: 16px 0 4px; font-size: 13px; color: var(--petrol-dd); }
   .tabbar button.on { color: var(--petrol-dd); background: var(--petrol-ll); font-weight: 600; }
   .tabbar .ic { position: relative; font-size: 19px; line-height: 1.2; }
   .tabbar .ic i { position: absolute; top: -3px; right: -12px; font-style: normal; font-size: 10px; font-weight: 600; background: var(--petrol-d); color: #fff; border-radius: 99px; padding: 0 5px; line-height: 15px; }
+  .tabbar .ic i.rot { background: var(--rot); }
   .sheet-ov { display: block; position: fixed; inset: 0; z-index: 1450; background: rgba(20,30,30,.35); }
   .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; padding: 8px 12px calc(76px + env(safe-area-inset-bottom)); max-height: 80dvh; overflow-y: auto; animation: hoch .18s ease-out; }
   .sheet .nav { color: var(--ink); font-size: 15px; padding: 12px 10px; }
@@ -432,3 +433,14 @@ tr.sum td { border-top: 2px solid var(--ink); }
 /* Dokumente (Rechnung, Prüfprotokoll) umbrechen statt seitlich scrollen */
 @media (max-width: 760px) { table.t.doc { display: table; } table.t.doc td { white-space: normal; } table.t.doc th { white-space: normal; } }
 td.mono.hash, .mono.hash { white-space: normal; }
+
+/* Dringende Aufgaben (Fast, 17.12.2026) */
+.nav .cnt.rot { background: var(--rot); }
+.li.flag { box-shadow: inset 4px 0 0 var(--rot); background: var(--rot-l); }
+.li.flag:hover { background: #f8dedc; }
+.li.flag.on { background: #f5d3d0; }
+.li.flag .t { font-weight: 600; }
+.flagtag { display: inline-flex; align-items: center; gap: 4px; background: var(--rot); color: #fff; font-size: 11px; font-weight: 600; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.flagcard { box-shadow: inset 0 4px 0 var(--rot); }
+.flagbar { margin: -4px 0 -4px; color: var(--rot); font-weight: 600; font-size: 13px; }
+.flagbar .small { font-weight: 400; color: var(--ink-2); }

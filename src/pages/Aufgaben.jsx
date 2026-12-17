@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore, kontakt, objekt, uid, jetzt } from '../store.jsx';
 import { Btn, Field, Input, Select, Area, Check, Modal, Confirm, Tabs, Seg, Tag, PageHead, tagLabel } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
+import { dringlichkeit, istDringend, sortiereAufgaben } from '../lib/aufgaben.js';
 
 const TYP = { bauamt: 'Behörde', mail: 'Mail', call: 'Anruf', pruefen: 'Prüfen', allgemein: 'Allgemein' };
 
@@ -12,28 +13,31 @@ export default function Aufgaben() {
   const [neu, setNeu] = useState(route.id === 'neu');
   useEffect(() => { if (route.id === 'neu') setNeu(true); }, [route.id]);
   const h = heute();
-  const liste = s.tasks.filter((t) => (filter === 'offen' ? !t.erledigt : filter === 'heute' ? !t.erledigt && t.faellig <= h : filter === 'woche' ? !t.erledigt && t.faellig <= addTage(h, 7) : t.erledigt) && (!obj || t.objektId === obj))
-    .sort((a, b) => a.faellig.localeCompare(b.faellig));
+  const anzDringend = s.tasks.filter((t) => istDringend(t, h)).length;
+  const liste = sortiereAufgaben(s.tasks.filter((t) => (filter === 'offen' ? !t.erledigt : filter === 'dringend' ? istDringend(t, h) : filter === 'heute' ? !t.erledigt && t.faellig <= h : filter === 'woche' ? !t.erledigt && t.faellig <= addTage(h, 7) : t.erledigt) && (!obj || t.objektId === obj)), h);
   const sel = s.tasks.find((t) => t.id === route.id) || (route.id !== 'neu' && liste[0]);
   return (
     <div className="page">
       <PageHead title="Aufgaben" sub="Jede Aufgabe mit Lösungsweg, Arbeitsbereich und Protokoll. Die Assistentin bereitet vor, Nele prüft und gibt frei.">
-        <Seg value={filter} onChange={setFilter} options={[['heute', 'Fällig'], ['woche', '7 Tage'], ['offen', 'Alle offenen'], ['erledigt', 'Erledigt']]} />
+        <Seg value={filter} onChange={setFilter} options={[['dringend', `⚑ Dringend${anzDringend ? ` (${anzDringend})` : ''}`], ['heute', 'Fällig'], ['woche', '7 Tage'], ['offen', 'Alle offenen'], ['erledigt', 'Erledigt']]} />
         <Select value={obj} onChange={setObj} options={[['', 'Alle Objekte'], ...s.objects.map((o) => [o.id, o.id + ' ' + o.ort])]} />
         <Btn p onClick={() => setNeu(true)}>+ Aufgabe</Btn>
       </PageHead>
       <div className={'split' + (route.id && route.id !== 'neu' ? ' sel' : '')} style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 360px) 1fr', gap: 16, alignItems: 'start' }}>
         <div className="card pad0 list">
-          {liste.map((t) => (
-            <div key={t.id} className={'li' + (sel?.id === t.id ? ' on' : '')} onClick={() => go('aufgaben', t.id)}>
+          {liste.map((t) => { const d = dringlichkeit(t, h); return (
+            <div key={t.id} className={'li' + (d ? ' flag' : '') + (sel?.id === t.id ? ' on' : '')} onClick={() => go('aufgaben', t.id)}>
               <input type="checkbox" checked={t.erledigt} onClick={(e) => e.stopPropagation()} onChange={() => { upd((n) => { const x = n.tasks.find((y) => y.id === t.id); x.erledigt = !x.erledigt; x.log.unshift({ t: jetzt(), who: 'Nele', text: x.erledigt ? 'Erledigt' : 'Wieder geöffnet' }); }); if (!t.erledigt) toast('Erledigt', { label: 'Rückgängig', fn: () => upd((n) => { n.tasks.find((y) => y.id === t.id).erledigt = false; }) }); }} aria-label="erledigt" />
               <div className="grow">
                 <div className="t" style={t.erledigt ? { textDecoration: 'line-through', color: 'var(--ink-3)' } : null}>{t.titel}</div>
                 <div className="small muted row" style={{ gap: 6 }}><span style={{ color: t.faellig < h && !t.erledigt ? 'var(--rot)' : undefined }}>{t.faellig === h ? 'heute' : tagLabel(t.faellig)}</span>{t.objektId && <span>· {t.objektId}</span>}<span>· {t.schritte.filter((x) => x.d).length}/{t.schritte.length}</span></div>
               </div>
-              <Tag c="grau">{TYP[t.typ]}</Tag>
+              <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}>
+                {d && <span className="flagtag">⚑ {d === 'überfällig' ? 'Überfällig' : 'Dringend'}</span>}
+                <Tag c="grau">{TYP[t.typ]}</Tag>
+              </div>
             </div>
-          ))}
+          ); })}
           {!liste.length && <div className="empty">Keine Aufgaben in dieser Ansicht.</div>}
         </div>
         <div className="split-d"><button className="mback" onClick={() => go('aufgaben')}>‹ Alle Aufgaben</button>{sel ? <Detail key={sel.id} t={sel} /> : <div className="card empty">Aufgabe wählen</div>}</div>
@@ -45,12 +49,12 @@ export default function Aufgaben() {
 
 function NeueAufgabe({ onClose }) {
   const { s, upd, go, log } = useStore();
-  const [f, setF] = useState({ titel: '', typ: 'allgemein', faellig: heute(), objektId: '', contactId: '', vorlage: '' });
+  const [f, setF] = useState({ titel: '', typ: 'allgemein', faellig: heute(), objektId: '', contactId: '', vorlage: '', dringend: false });
   const vorlagen = { '': [], grundbuch: ['Flurstück und Eigentümer prüfen', 'Vollmacht anhängen', 'Antrag an Grundbuchamt senden', 'Auszug ins Objekt laden'], energie: ['Objektdaten zusammenstellen', 'Anfrage an Zabel', 'Begehung eintragen', 'Ausweis ins Objekt laden'], besichtigung: ['Termine anbieten', 'Bestätigung senden', 'Unterlagen vorbereiten', 'Rückmeldung einholen'] };
   const speichern = () => {
     const id = uid('t');
     const schritte = (vorlagen[f.vorlage] || []).map((l) => ({ l, d: false }));
-    upd((n) => { n.tasks.unshift({ id, titel: f.titel, typ: f.typ, faellig: f.faellig, objektId: f.objektId || null, contactId: f.contactId || null, vorgangId: f.objektId ? n.deals.find((d) => d.objektId === f.objektId)?.id : null, quelle: 'Nele', erledigt: false, ki: '', schritte: schritte.length ? schritte : [{ l: f.titel, d: false }], log: [{ t: jetzt(), who: 'Nele', text: 'Angelegt' }], ...(f.typ === 'mail' ? { mail: { an: kontakt(s, f.contactId)?.mails[0] || '', betreff: f.titel, text: '', gesendet: false } } : {}), ...(f.typ === 'call' ? { call: { nummer: kontakt(s, f.contactId)?.phones[0] || '', leitfaden: '' } } : {}) }); });
+    upd((n) => { n.tasks.unshift({ id, titel: f.titel, typ: f.typ, faellig: f.faellig, dringend: f.dringend, objektId: f.objektId || null, contactId: f.contactId || null, vorgangId: f.objektId ? n.deals.find((d) => d.objektId === f.objektId)?.id : null, quelle: 'Nele', erledigt: false, ki: '', schritte: schritte.length ? schritte : [{ l: f.titel, d: false }], log: [{ t: jetzt(), who: 'Nele', text: 'Angelegt' }], ...(f.typ === 'mail' ? { mail: { an: kontakt(s, f.contactId)?.mails[0] || '', betreff: f.titel, text: '', gesendet: false } } : {}), ...(f.typ === 'call' ? { call: { nummer: kontakt(s, f.contactId)?.phones[0] || '', leitfaden: '' } } : {}) }); });
     log('Aufgabe angelegt: ' + f.titel, ['aufgaben', id]); onClose(); go('aufgaben', id);
   };
   return (
@@ -63,6 +67,7 @@ function NeueAufgabe({ onClose }) {
         <Field label="Kontakt"><Select value={f.contactId} onChange={(v) => setF({ ...f, contactId: v })} options={[['', '–'], ...s.contacts.map((c) => [c.id, c.name])]} /></Field>
       </div>
       <Field label="Lösungsweg aus Vorlage"><Select value={f.vorlage} onChange={(v) => setF({ ...f, vorlage: v })} options={[['', 'ohne'], ['grundbuch', 'Grundbuchauszug'], ['energie', 'Energieausweis'], ['besichtigung', 'Besichtigung']]} /></Field>
+      <Check checked={f.dringend} onChange={(v) => setF({ ...f, dringend: v })}>⚑ Dringend, in der Liste oben und rot markieren</Check>
     </Modal>
   );
 }
@@ -93,12 +98,21 @@ function Detail({ t }) {
     setAnruf(null); setNotiz(''); toast('Gespräch im Protokoll und im Verlauf gespeichert');
   };
 
+  const d = dringlichkeit(t, heute());
+  const dringendUmschalten = () => u((x) => {
+    const war = istDringend(x, heute());
+    x.dringend = !war;
+    if (war) x.titel = x.titel.replace(/^Frist (dringend|überfällig): /, 'Frist: ');
+    x.log.unshift({ t: jetzt(), who: 'Nele', text: war ? 'Markierung „dringend“ entfernt' : 'Als dringend markiert' });
+  });
   return (
-    <div className="card col" style={{ gap: 14 }}>
+    <div className={'card col' + (d ? ' flagcard' : '')} style={{ gap: 14 }}>
+      {d && <div className="flagbar">⚑ {d === 'überfällig' ? `Überfällig seit ${tagLabel(t.faellig)}` : 'Dringend'}{d === 'dringend' && <span className="small"> · zuerst erledigen</span>}</div>}
       <div className="row sp wrap">
         <input className="in" style={{ fontSize: 18, fontWeight: 600, border: 0, padding: 0 }} value={t.titel} onChange={(e) => u((x) => { x.titel = e.target.value; })} aria-label="Titel" />
         <div className="row">
           <Btn p={!t.erledigt} onClick={() => { u((x) => { x.erledigt = !x.erledigt; x.log.unshift({ t: jetzt(), who: 'Nele', text: x.erledigt ? 'Erledigt' : 'Wieder geöffnet' }); }); toast(t.erledigt ? 'Wieder geöffnet' : 'Erledigt'); }}>{t.erledigt ? 'Wieder öffnen' : '✓ Erledigt'}</Btn>
+          {!t.erledigt && d !== 'überfällig' && <Btn onClick={dringendUmschalten}>{d ? 'Nicht mehr dringend' : '⚑ Als dringend markieren'}</Btn>}
           <Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn>
         </div>
       </div>
