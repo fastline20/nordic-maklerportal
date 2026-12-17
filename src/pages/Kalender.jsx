@@ -45,13 +45,15 @@ export default function Kalender() {
       {konf.size > 0 && <div className="note warn">{konf.size} Termine überschneiden sich (rot umrandet).</div>}
       <div className="cal" style={{ '--days': tage.length }}>
         <div className="ch" style={{ borderLeft: 0 }} />
-        {tage.map((t) => <div key={t} className={'ch' + (t === heute() ? ' today' : '')} onClick={() => { setAnsicht('tag'); go('kalender', t); }}>{tagLabel(t, { weekday: 'short', day: '2-digit', month: '2-digit' })}</div>)}
+        {tage.map((t) => <div key={t} className={'ch' + (t === heute() ? ' today' : t < heute() ? ' past' : '')} onClick={() => { setAnsicht('tag'); go('kalender', t); }} aria-current={t === heute() ? 'date' : undefined}>
+          <span className="wd">{tagLabel(t, { weekday: 'short' })}</span> <span className="dt">{tagLabel(t, { day: '2-digit', month: '2-digit' })}</span>{t === heute() && <span className="heute-badge">Heute</span>}
+        </div>)}
         <div className="hrs">{Array.from({ length: ENDE - START }, (_, i) => <div key={i} className="hr">{START + i}:00</div>)}</div>
         {tage.map((t) => (
-          <div key={t} className="day">
+          <div key={t} className={'day' + (t === heute() ? ' today' : t < heute() ? ' past' : '')}>
             {Array.from({ length: (ENDE - START) * 60 / SLOT }, (_, i) => { const st = hhmm(START * 60 + i * SLOT); return (
               <div key={i} className="slot" onClick={() => setNeu({ tag: t, start: st })} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (drag) verschieben(drag, t, st); setDrag(null); }} title={`${st} frei`} />); })}
-            {t === heute() && jetztMin > START * 60 && jetztMin < ENDE * 60 && <div className="nowline" style={{ top: ((jetztMin - START * 60) / SLOT) * 22 }} />}
+            {t === heute() && jetztMin > START * 60 && jetztMin < ENDE * 60 && <div className="nowline" style={{ top: ((jetztMin - START * 60) / SLOT) * 22 }}><span>{String(Math.floor(jetztMin / 60)).padStart(2, '0')}:{String(jetztMin % 60).padStart(2, '0')}</span></div>}
             {s.events.filter((e) => e.tag === t).map((e) => { const [bg, fg] = FARBE[e.typ] || FARBE.Intern; const top = ((min(e.start) - START * 60) / SLOT) * 22; return (
               <div key={e.id} draggable onDragStart={() => setDrag(e.id)} className={'ev' + (konf.has(e.id) ? ' conf' : '') + (e.status === 'abgesagt' ? ' abg' : '')} style={{ top, height: Math.max(20, (e.dauer / SLOT) * 22 - 2), background: bg, borderColor: fg, color: '#1D1D1B' }} onClick={() => go('kalender', t, e.id)}>
                 <b>{e.start}</b> {e.titel}<div className="tiny" style={{ color: fg }}>{e.mit}</div>
