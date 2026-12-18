@@ -2,7 +2,7 @@
 // und ehrliche Übersicht, was das Portal selbst speichert. Alle Fristen sind Vorschläge, festgelegt wird mit der Datenschutzberatung.
 import { loeschVorschlaege } from './runde6.js';
 
-export const AVV_STATUS = [['ja', 'liegt vor'], ['nein', 'fehlt'], ['offen', 'offen']];
+export const AVV_STATUS = [['ja', 'ja'], ['nein', 'nein'], ['offen', 'offen']];
 
 export const AUFTRAGSVERARBEITER = [
   { id: 'propstack', name: 'PropStack', zweck: 'Maklersoftware, führender Datenbestand: Kontakte, Objekte, Portale', daten: 'Kontakte, Objekte, Nachrichten', ort: 'Deutschland', avv: 'offen', geplant: false },

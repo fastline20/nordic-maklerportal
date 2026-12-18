@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useStore, kontakt, objekt, uid, neuerEntwurf, personenVonObjekt } from '../store.jsx';
-import { Btn, PageHead, Tag, eur } from '../ui.jsx';
+import { Btn, PageHead, Tag, eur, Modal, Field, Select, Check } from '../ui.jsx';
+import { datevBuchungen, datevCsv, datevSumme, belegdatum, KONTEN_SKR03, DATEV_HINWEIS } from '../lib/datev.js';
 import { heute, addTage } from '../seed.js';
 import { naechsteRechnungsnummer, rechnungsBetraege, rechnungStatus, steuerExport } from '../lib/runde6.js';
 import { rechnungText } from '../lib/texte.js';
@@ -9,6 +11,7 @@ const FARBE = { offen: 'gelb', 'überfällig': 'rot', bezahlt: 'gruen' };
 // 10 · Rechnungen über die Provision und Zahlungseingang, Export für die Steuerberatung
 export default function Rechnungen() {
   const { s, upd, toast, go, route } = useStore();
+  const [datev, setDatev] = useState(false);
   const h = heute();
   const r = s.rechnungen.find((x) => x.id === route.id);
   if (r) return <Rechnung r={r} />;
@@ -32,8 +35,10 @@ export default function Rechnungen() {
   return (
     <div className="page">
       <PageHead title="Rechnungen und Provision" sub="Rechnung aus dem Abschluss erzeugen, Zahlung abhaken, Export für die Steuerberatung. Im Echtbetrieb mit fortlaufenden Nummern aus dem Buchhaltungsprogramm und Abgleich der Kontoumsätze.">
-        <Btn onClick={csv}>Export für die Steuerberatung (CSV)</Btn>
+        <Btn onClick={csv}>Rechnungsliste (CSV)</Btn>
+        <Btn p onClick={() => setDatev(true)}>Steuerberater-Export (DATEV-nah)</Btn>
       </PageHead>
+      {datev && <DatevExport onClose={() => setDatev(false)} />}
       <div className="g3">
         <div className="kpi"><span>Offen</span><b>{eur(summe((x) => rechnungStatus(x, h) === 'offen'))}</b></div>
         <div className="kpi"><span>Überfällig</span><b>{eur(summe((x) => rechnungStatus(x, h) === 'überfällig'))}</b></div>
@@ -71,5 +76,37 @@ function Rechnung({ r }) {
         {r.bezahlt && <div style={{ marginTop: 10 }}><Tag c="gruen">bezahlt am {new Date(r.bezahlt + 'T12:00').toLocaleDateString('de-DE')}</Tag></div>}
       </div>
     </div>
+  );
+}
+
+// P21 · Buchungsstapel im DATEV-nahen Format
+function DatevExport({ onClose }) {
+  const { s, go } = useStore();
+  const h = heute();
+  const jahr = Number(h.slice(0, 4));
+  const [zeit, setZeit] = useState(String(jahr));
+  const [zahlungen, setZahlungen] = useState(true);
+  const konten = { ...KONTEN_SKR03, ...(s.settings.datevKonten || {}) };
+  const [von, bis] = zeit.length === 4 ? [`${zeit}-01-01`, `${zeit}-12-31`] : [`${zeit}-01`, `${zeit}-31`];
+  const buchungen = datevBuchungen(s.rechnungen, { konten, von, bis, zahlungen, name: (r) => kontakt(s, r.an)?.name || '' });
+  const zeiten = [String(jahr), String(jahr - 1), ...Array.from({ length: 12 }, (_, i) => `${jahr}-${String(i + 1).padStart(2, '0')}`)];
+  const laden = () => {
+    const blob = new Blob(['\ufeff' + datevCsv(buchungen)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `buchungsstapel-${zeit}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  return (
+    <Modal wide title="Steuerberater-Export" onClose={onClose} footer={<><Btn onClick={() => go('einstellungen')}>Konten einstellen</Btn><span className="grow" /><Btn onClick={onClose}>Schließen</Btn><Btn p disabled={!buchungen.length} onClick={laden}>CSV herunterladen</Btn></>}>
+      <div className="bu-hinweis">{DATEV_HINWEIS} Format: DATEV-naher Buchungsstapel ohne EXTF-Kopfsatz; der Steuerberater kann die Spalten zuordnen.</div>
+      <div className="row wrap">
+        <Field label="Zeitraum"><Select value={zeit} onChange={setZeit} options={zeiten.map((z) => [z, z.length === 4 ? `Jahr ${z}` : new Date(z + '-15T12:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })])} /></Field>
+        <Check checked={zahlungen} onChange={setZahlungen}>Zahlungseingänge mitbuchen (Bank an Forderung)</Check>
+        <span className="small muted">Kontenrahmen {konten.kontenrahmen} · Erlöse {konten.erloese} · Debitor {konten.forderung} · Bank {konten.bank}</span>
+      </div>
+      <div className="tscroll"><table className="t"><thead><tr><th className="right">Umsatz</th><th>S/H</th><th>WKZ</th><th>Konto</th><th>Gegenkonto</th><th>BU</th><th>Belegdatum</th><th>Belegfeld 1</th><th>Buchungstext</th></tr></thead><tbody>
+        {buchungen.map((b, i) => <tr key={i}><td className="right mono">{eur(b.umsatz, 2)}</td><td>{b.sh}</td><td>{b.wkz}</td><td className="mono">{b.konto}</td><td className="mono">{b.gegenkonto}</td><td className="mono">{b.bu || '–'}</td><td className="mono">{belegdatum(b.datum)}</td><td className="mono">{b.beleg}</td><td className="small">{b.text}</td></tr>)}
+        {!buchungen.length && <tr><td colSpan={9} className="empty">Keine Buchungen im Zeitraum</td></tr>}
+      </tbody></table></div>
+      <div className="small muted">{buchungen.length} Buchungen · Summe {eur(datevSumme(buchungen), 2)}</div>
+    </Modal>
   );
 }
