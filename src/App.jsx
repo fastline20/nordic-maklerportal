@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useStore } from './store.jsx';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useStore, SichtStore } from './store.jsx';
 import { Btn, Field, Input } from './ui.jsx';
 import { verstehe } from './lib/assist.js';
 import { heute } from './seed.js';
@@ -35,6 +35,8 @@ import Vertretung from './pages/Vertretung.jsx';
 import Datenschutz from './pages/Datenschutz.jsx';
 import Wissen from './pages/Wissen.jsx';
 import { istDringend } from './lib/aufgaben.js';
+import { navFuerAnsicht, darf, sichtFuerRolle, ansichtLabel } from './lib/rollen.js';
+import { RundgangKnopf, RundgangPanel, FeedbackKnopf, AnsichtWahl, Gesperrt, SeitenSchutz } from './Rundgang.jsx';
 
 const NAV = [
   ['Arbeit'],
@@ -93,6 +95,7 @@ function Login({ onLogin }) {
         ) : (
           <>
             <Field label="Bestätigungscode aus der Authenticator-App" hint="Im Prototyp geht jeder sechsstellige Code."><Input value={code} onChange={setCode} placeholder="123456" maxLength={6} autoFocus onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && onLogin()} /></Field>
+            <Field label="Anmelden als (Simulation der Rollen)"><AnsichtWahl /></Field>
             <Btn p disabled={code.length !== 6} onClick={onLogin}>Anmelden</Btn>
           </>
         )}
@@ -175,22 +178,34 @@ function Assistentin() {
 export default function App() {
   const { s, route, go, reset } = useStore();
   const [drin, setDrin] = useState(() => { try { return sessionStorage.getItem('nordic-login') === '1'; } catch { return false; } });
+  // Ansicht und Rollen (lib/rollen.js), Rundgang (Rundgang.jsx)
+  const ansicht = s.settings.ansicht || 'nele';
+  const sichtFilter = useCallback((x) => sichtFuerRolle(x, ansicht), [ansicht]);
+  const [rundgang, setRundgang] = useState(false);
+  const [mehrAuf, setMehrAuf] = useState(false);
   if (!drin) return <Login onLogin={() => { try { sessionStorage.setItem('nordic-login', '1'); } catch { /* ohne Speicher */ } setDrin(true); }} />;
   const eintrag = NAV.find((n) => n[0] === route.page) || NAV[1];
   const Seite = eintrag[3];
   const aktiv = eintrag[5] || eintrag[0];
   const zaehler = { freigaben: (s.entwuerfe || []).filter((e) => e.status === 'offen').length, aufgaben: s.tasks.filter((t) => !t.erledigt && (t.faellig <= heute() || istDringend(t, heute()))).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
   const warn = { aufgaben: s.tasks.filter((t) => istDringend(t, heute())).length };
+  const nav = navFuerAnsicht(NAV, ansicht);
+  const labels = Object.fromEntries(NAV.filter((n) => n.length > 1).map((n) => [n[0], n[1]]));
+  const mehrAktiv = nav.mehr.some((n) => n[0] === aktiv);
+  const navKnopf = (n) => <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className={'cnt' + (warn[n[0]] ? ' rot' : '')} title={warn[n[0]] ? `${warn[n[0]]} dringend` : undefined}>{zaehler[n[0]]}</span>}</button>;
   const abmelden = () => { try { sessionStorage.removeItem('nordic-login'); } catch { /* ohne Speicher */ } setDrin(false); };
   return (
-    <div className="shell">
+    <div className={'shell ansicht-' + ansicht}>
       <aside className="side">
         <div className="brand"><div className="logo">N</div><div><b>NORDIC</b><span>Maklerportal</span></div></div>
-        {SICHTBAR.map((n) => n.length === 1 ? <div key={n[0]} className="navsec">{n[0]}</div> : (
-          <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className={'cnt' + (warn[n[0]] ? ' rot' : '')} title={warn[n[0]] ? `${warn[n[0]]} dringend` : undefined}>{zaehler[n[0]]}</span>}</button>
-        ))}
+        {nav.haupt.map((n) => n.length === 1 ? <div key={n[0]} className="navsec">{n[0]}</div> : navKnopf(n))}
+        {nav.mehr.length > 0 && <>
+          <button className="navsec rl-mehr" onClick={() => setMehrAuf(!mehrAuf)} aria-expanded={mehrAuf || mehrAktiv}>{mehrAuf || mehrAktiv ? '▾' : '▸'} Mehr ({nav.mehr.length})</button>
+          {(mehrAuf || mehrAktiv) && nav.mehr.map(navKnopf)}
+        </>}
         <div className="foot">
-          <div>Nele · Nordic Immobilien</div>
+          <div>{ansicht === 'mitarbeiterin' ? 'Mitarbeiterin (Muster)' : 'Nele'} · Nordic Immobilien</div>
+          <div className="rl-foot"><span className="tiny">Ansicht (Simulation)</span><AnsichtWahl kompakt dunkel /></div>
           <div className="col" style={{ marginTop: 8, gap: 6 }}>
             <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={reset}>Musterdaten zurücksetzen</button>
             <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={abmelden}>Abmelden</button>
@@ -198,10 +213,14 @@ export default function App() {
         </div>
       </aside>
       <main className="main">
-        <div className="top"><div className="mlogo" aria-hidden>N</div><Suche />{s.settings.vertretung?.aktiv && <button className="demo vtr" onClick={() => go('vertretung')}>Urlaub bis {new Date(s.settings.vertretung.bis + 'T12:00').toLocaleDateString('de-DE')}</button>}<span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
-        <Seite key={eintrag[0]} />
+        <div className="top"><div className="mlogo" aria-hidden>N</div><Suche />{s.settings.vertretung?.aktiv && <button className="demo vtr" onClick={() => go('vertretung')}>Urlaub bis {new Date(s.settings.vertretung.bis + 'T12:00').toLocaleDateString('de-DE')}</button>}<RundgangKnopf offen={rundgang} onClick={() => setRundgang(!rundgang)} />{ansicht !== 'nele' && <span className="demo rl-ansicht" title="Ansicht wechseln: Seitenmenü unten oder Einstellungen">{ansichtLabel(ansicht)}</span>}<span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
+        <SichtStore filter={sichtFilter}>
+          <SeitenSchutz key={eintrag[0] + ansicht} ansicht={ansicht}>{darf(eintrag[0], ansicht) ? <Seite key={eintrag[0]} /> : <Gesperrt seite={eintrag[0]} label={eintrag[1]} />}</SeitenSchutz>
+        </SichtStore>
+        <FeedbackKnopf key={eintrag[0]} seite={eintrag[0]} label={eintrag[1]} />
+        {rundgang && <SichtStore filter={sichtFilter}><RundgangPanel navIds={NAV.filter((n) => n.length > 1).map((n) => n[0])} erlaubt={nav.erlaubt} labels={labels} onClose={() => setRundgang(false)} /></SichtStore>}
       </main>
-      <MobilNav aktiv={aktiv} zaehler={zaehler} warn={warn} abmelden={abmelden} />
+      <MobilNav aktiv={aktiv} zaehler={zaehler} warn={warn} abmelden={abmelden} liste={[...nav.haupt, ...nav.mehr]} />
       <Assistentin />
     </div>
   );
@@ -209,7 +228,7 @@ export default function App() {
 
 // Untere Leiste auf dem Handy: die vier Bereiche des Alltags und „Mehr“ für alles andere.
 const TABS = [['uebersicht', 'Heute', '◎'], ['aufgaben', 'Aufgaben', '✓'], ['kommunikation', 'Nachrichten', '✉'], ['kalender', 'Kalender', '▦']];
-function MobilNav({ aktiv, zaehler, warn = {}, abmelden }) {
+function MobilNav({ aktiv, zaehler, warn = {}, abmelden, liste = SICHTBAR }) {
   const { go, reset } = useStore();
   const [mehr, setMehr] = useState(false);
   const inTabs = TABS.some((t) => t[0] === aktiv);
@@ -223,9 +242,9 @@ function MobilNav({ aktiv, zaehler, warn = {}, abmelden }) {
       {mehr && <div className="sheet-ov" onClick={(e) => e.target === e.currentTarget && setMehr(false)}>
         <div className="sheet" role="dialog" aria-label="Alle Bereiche">
           <div className="sheet-grip" />
-          {SICHTBAR.filter((n) => n.length > 1 && !TABS.some((t) => t[0] === n[0])).map((n) => <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>)}
+          {liste.filter((n) => n.length > 1 && !TABS.some((t) => t[0] === n[0])).map((n) => <button key={n[0]} className={'nav' + (aktiv === n[0] ? ' on' : '')} onClick={() => go(n[0])}><span className="ic">{n[2]}</span>{n[1]}{zaehler[n[0]] > 0 && <span className="cnt">{zaehler[n[0]]}</span>}</button>)}
           <InstallHinweis kompakt />
-          <div className="row" style={{ padding: '12px 4px 0', borderTop: '1px solid var(--line)', marginTop: 8 }}><button className="btn sm" onClick={reset}>Musterdaten zurücksetzen</button><button className="btn sm" onClick={abmelden}>Abmelden</button></div>
+          <div className="row wrap" style={{ padding: '12px 4px 0', borderTop: '1px solid var(--line)', marginTop: 8 }}><AnsichtWahl kompakt /><button className="btn sm" onClick={reset}>Musterdaten zurücksetzen</button><button className="btn sm" onClick={abmelden}>Abmelden</button></div>
         </div>
       </div>}
     </>

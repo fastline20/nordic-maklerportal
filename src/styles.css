@@ -486,3 +486,55 @@ td.mono.hash, .mono.hash { white-space: normal; }
 .okopf-bild:hover .tb-aendern, .tb-aendern:focus-visible { opacity: 1; }
 @media (hover: none) { .tb-aendern { opacity: 1; } }
 @media (max-width: 760px) { .okopf-bild { width: 100%; flex-basis: 100%; } .okopf-bild .titelbild { height: 170px !important; } }
+
+/* Rundgang und Feedback (Durchsicht Weihnachten) */
+.rg-kopf { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #BFE3E7; background: var(--petrol-ll); color: var(--petrol-dd); border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.rg-kopf:hover, .rg-kopf.on { border-color: var(--petrol); }
+.rg-kopf.on { background: var(--petrol-l); }
+.rg-kopf i { font-style: normal; background: var(--petrol-d); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 10.5px; }
+.rg-kurz { display: none; }
+.rg-ov { position: fixed; inset: 0; z-index: 1500; background: rgba(14,31,34,.18); display: flex; justify-content: flex-end; }
+.rg-panel { width: 420px; max-width: 100%; height: 100%; overflow-y: auto; background: #FAF8F4; border-left: 1px solid var(--line); box-shadow: -8px 0 30px rgba(0,0,0,.08); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.rg-wer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rg-balken { height: 6px; border-radius: 99px; background: #EDE6DA; overflow: hidden; }
+.rg-balken span { display: block; height: 100%; background: var(--petrol); transition: width .25s ease; }
+.rg-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rg-liste li { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+.rg-liste li.fertig { border-color: #BFE3E7; background: var(--petrol-ll); }
+.rg-liste li.aus { opacity: .6; }
+.rg-haken input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--petrol-d); }
+.rg-export { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.rg-export textarea { font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+.rg-fb { position: fixed; left: 250px; bottom: 18px; z-index: 1200; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.rg-fb-knopf { border: 1px solid var(--line); background: #fff; color: var(--ink-2); border-radius: 99px; padding: 5px 12px; font-size: 12px; cursor: pointer; box-shadow: var(--sh); }
+.rg-fb-knopf:hover { border-color: var(--petrol); color: var(--petrol-dd); }
+.rg-fb-knopf.hat { background: var(--petrol-ll); border-color: #BFE3E7; color: var(--petrol-dd); }
+.rg-fb-box { width: 360px; max-width: calc(100vw - 28px); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 760px) {
+  .rg-lang { display: none; } .rg-kurz { display: inline; }
+  .rg-fb { left: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .rg-panel { width: 100%; }
+}
+@media print { .rg-fb, .rg-kopf, .rg-ov { display: none !important; } }
+
+/* Ansichten und Rollen */
+.ansicht-nele .technik { display: none !important; }
+.rl-mehr { background: none; border: 0; cursor: pointer; text-align: left; width: 100%; font: inherit; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #8a8f8f; }
+.rl-mehr:hover { color: #fff; }
+.rl-foot { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; color: #8a8f8f; }
+.in.rl-dunkel { background: #2b2b29; color: #ddd; border-color: #444; }
+.rl-wahl { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; background: #fff; }
+.rl-wahl.on { border-color: var(--petrol); background: var(--petrol-ll); }
+.rl-wahl input { margin-top: 4px; accent-color: var(--petrol-d); }
+.rl-ansicht { background: var(--petrol-l); color: var(--petrol-dd); }
+
+/* Büro: Kilometerbuch, DATEV, Datenschutz-Grundlagen, Startliste, Wunschliste */
+.bu-hinweis { border-left: 3px solid #A88B5B; background: #FAF8F4; border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: 12.5px; color: var(--ink-2); }
+.bu-schaetz { font-size: 10.5px; color: #8A6D3B; background: #F5EEDF; border-radius: 6px; padding: 0 5px; white-space: nowrap; }
+.bu-strecke { white-space: normal; font-size: 12.5px; }
+.bu-strecke i { font-style: normal; color: var(--ink-3); }
+.bu-check { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.bu-check:last-child { border-bottom: 0; }
+.bu-check.fertig .t { text-decoration: line-through; color: var(--ink-3); }
+.bu-kat { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 10px 14px 2px; }
+.in.bu-in { width: 90px; }

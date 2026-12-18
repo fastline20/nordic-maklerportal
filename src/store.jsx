@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { seed, heute } from './seed.js';
 import { ergaenze } from './seedExtras.js';
+import { ergaenzeBuero } from './lib/buero.js';
 import { vorschlaege, AUTOMATIONEN, morgenbriefing } from './lib/automationen.js';
 
 const KEY = 'nordic-portal-v3';
@@ -23,7 +24,7 @@ function parseHash() {
 }
 
 export function StoreProvider({ children }) {
-  const [s, setS] = useState(() => ergaenze(laden() || seed()));
+  const [s, setS] = useState(() => ergaenzeBuero(ergaenze(laden() || seed())));
   const [toasts, setToasts] = useState([]);
   const [route, setRoute] = useState(parseHash);
   const [modal, setModal] = useState(null);
@@ -40,7 +41,7 @@ export function StoreProvider({ children }) {
   }, []);
   const go = useCallback((page, id, sub) => { location.hash = '#/' + [page, id, sub].filter(Boolean).map(encodeURIComponent).join('/'); }, []);
   const log = useCallback((text, ref) => upd((n) => { n.aktivitaeten.unshift({ t: jetzt(), text, ref }); n.aktivitaeten = n.aktivitaeten.slice(0, 200); }), [upd]);
-  const reset = useCallback(() => { localStorage.removeItem(KEY); setS(ergaenze(seed())); toast('Musterdaten zurückgesetzt'); }, [toast]);
+  const reset = useCallback(() => { localStorage.removeItem(KEY); setS(ergaenzeBuero(ergaenze(seed()))); toast('Musterdaten zurückgesetzt'); }, [toast]);
 
   // Automationen: einmal am Tag je Regel beim Öffnen und alle 15 Minuten; Ergebnis sind Entwürfe zur Freigabe
   const automatikLauf = useCallback((nurKey, opt) => {
@@ -123,3 +124,12 @@ export function objekteVonKontakt(s, cid) {
 export function neuerEntwurf(n, e) { n.entwuerfe.unshift({ id: uid('ew'), erstellt: jetzt(), status: 'offen', ...e }); }
 export const eigentuemerVon = (s, o) => personenVonObjekt(s, o).filter((x) => x.rolle === 'Eigentümer').map((x) => x.contactId);
 export const kaeuferVon = (s, o) => personenVonObjekt(s, o).filter((x) => x.rolle === 'Käufer').map((x) => x.contactId);
+
+// Ansicht „Mitarbeiterin“: Seiten darunter sehen einen gefilterten Stand (nur zugewiesene Objekte).
+// Schreiben (upd) wirkt weiter auf den vollständigen Stand.
+export function SichtStore({ filter, children }) {
+  const v = useContext(Ctx);
+  const s = useMemo(() => filter(v.s), [v.s, filter]);
+  const wert = useMemo(() => (s === v.s ? v : { ...v, s }), [v, s]);
+  return <Ctx.Provider value={wert}>{children}</Ctx.Provider>;
+}
