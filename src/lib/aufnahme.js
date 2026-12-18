@@ -162,17 +162,18 @@ export function standardaufgaben(o, { heute, addTage, uid = (p) => p + Math.rand
   return out.sort((x, y) => x.faellig.localeCompare(y.faellig));
 }
 
+const anz = (n, eins, mehr) => `${n} ${n === 1 ? eins : mehr}`;
 // Kurzfassung für den Abschluss-Schritt
 export function zusammenfassung(a) {
   const e = a.eckdaten;
   return [
     [e.art, e.ort].filter(Boolean).join(' in '),
     [e.wf || flaecheAusRaeumen(a.raeume) ? `${e.wf || flaecheAusRaeumen(a.raeume)} m² Wohnfläche` : '', e.grund ? `${e.grund} m² Grundstück` : '', e.zimmer ? `${e.zimmer} Zimmer` : '', e.baujahr ? `Baujahr ${e.baujahr}` : ''].filter(Boolean).join(', '),
-    a.raeume.length ? `${a.raeume.length} Räume erfasst` : '',
-    a.zustand.gesamt ? `Zustand ${a.zustand.gesamt}${a.zustand.modernisierungen.length ? `, ${a.zustand.modernisierungen.length} Modernisierungen` : ''}` : '',
+    a.raeume.length ? `${anz(a.raeume.length, 'Raum', 'Räume')} erfasst` : '',
+    a.zustand.gesamt ? `Zustand ${a.zustand.gesamt}${a.zustand.modernisierungen.length ? `, ${anz(a.zustand.modernisierungen.length, 'Modernisierung', 'Modernisierungen')}` : ''}` : '',
     a.energie.ausweis ? 'Energie: ' + energieText(a.energie) : '',
     a.besonderheiten.liste.length ? a.besonderheiten.liste.join(', ') : '',
-    Object.keys(a.unterlagen).length ? `${Object.values(a.unterlagen).filter((x) => x === 'vor').length} Unterlagen liegen vor, ${Object.values(a.unterlagen).filter((x) => x !== 'vor').length} offen` : '',
-    a.fotos.length ? `${a.fotos.length} Fotos verschlüsselt abgelegt` : ''
+    Object.keys(a.unterlagen).length ? `${anz(Object.values(a.unterlagen).filter((x) => x === 'vor').length, 'Unterlage liegt', 'Unterlagen liegen')} vor, ${Object.values(a.unterlagen).filter((x) => x !== 'vor').length} offen` : '',
+    a.fotos.length ? `${anz(a.fotos.length, 'Foto', 'Fotos')} verschlüsselt abgelegt` : ''
   ].filter(Boolean);
 }

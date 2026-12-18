@@ -108,5 +108,5 @@ test('unterlagenListe folgt der Objektart; zusammenfassung', () => {
   assert.ok(unterlagenListe(a).some((u) => u.name === 'Teilungserklärung'));
   a.besonderheiten.liste.push('vermietet');
   assert.ok(unterlagenListe(a).some((u) => u.name === 'Mietvertrag'));
-  assert.ok(zusammenfassung(a).some((z) => /1 Fotos/.test(z)));
+  assert.ok(zusammenfassung(a).some((z) => /^1 Foto verschlüsselt/.test(z)));
 });
