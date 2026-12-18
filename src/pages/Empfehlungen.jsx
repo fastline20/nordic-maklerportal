@@ -1,5 +1,5 @@
 import { useStore, kontakt, neuerEntwurf, personenVonObjekt } from '../store.jsx';
-import { Btn, PageHead, Tag } from '../ui.jsx';
+import { Btn, PageHead, Tag, Input } from '../ui.jsx';
 import { heute } from '../seed.js';
 import { tageZwischen, vorname } from '../lib/extras.js';
 import { empfehlungText } from '../lib/texte.js';
@@ -28,6 +28,11 @@ export default function Empfehlungen() {
   return (
     <div className="page">
       <PageHead title="Empfehlungen und Bewertungen" sub="Nach Notar oder Übergabe um eine Google-Bewertung bitten. Neue Kontakte mit der Quelle „Empfehlung“ werden hier gezählt." />
+      <div className="card row wrap small" style={{ gap: 8 }}>
+        <b>Automatisch nach dem Notartermin:</b><Input type="number" min={0} style={{ width: 70 }} value={s.settings.bewertungNachTagen ?? 7} onChange={(v) => upd((n) => { n.settings.bewertungNachTagen = Math.max(0, Number(v) || 0); })} />
+        <span>Tage danach liegt die Bitte um eine Google-Bewertung als Entwurf unter „Freigaben“, einmal je Partei.</span>
+        <span className="tiny muted">{(s.autos || []).find((a) => a.key === 'bewertung')?.an === false ? 'Die Automation ist gerade ausgeschaltet.' : 'Automation „Bitte um Google-Bewertung“ ist an.'}</span>
+      </div>
       <div className="g4">
         <div className="kpi"><span>Noch nicht gefragt</span><b>{zaehl('offen')}</b></div>
         <div className="kpi"><span>Gefragt</span><b>{zaehl('gefragt')}</b></div>
@@ -39,7 +44,8 @@ export default function Empfehlungen() {
           <tr key={k.cid}><td className="click" onClick={() => go('kontakte', k.cid)}><b>{c?.name}</b></td><td>{k.rolle}</td><td>{k.o ? `${k.o.id} (${k.o.status})` : '–'}</td>
             <td><Tag c={farbe}>{text}</Tag>{e.datum && e.status !== 'offen' ? <span className="tiny muted"> vor {tageZwischen(e.datum, h)} T.</span> : null}</td>
             <td className="right"><div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-              {e.status === 'offen' && <Btn sm p onClick={() => bitten(k)}>Um Bewertung bitten</Btn>}
+              {e.status === 'offen' && (s.entwuerfe || []).some((x) => /^bewertung/.test(x.ref || '') && x.an === k.cid && x.status === 'offen') ? <Btn sm onClick={() => go('freigaben')}>Entwurf liegt bereit</Btn>
+                : e.status === 'offen' && <Btn sm p onClick={() => bitten(k)}>Um Bewertung bitten</Btn>}
               {e.status === 'gefragt' && <><Btn sm onClick={() => setSt(k.cid, 'bewertet')}>Bewertung da</Btn><Btn sm ghost onClick={() => setSt(k.cid, 'nein')}>möchte nicht</Btn></>}
               {['bewertet', 'gefragt'].includes(e.status) && <Btn sm ghost onClick={() => setSt(k.cid, 'empfohlen')}>hat empfohlen</Btn>}
             </div></td></tr>); })}

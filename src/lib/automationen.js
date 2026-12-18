@@ -3,16 +3,19 @@
 import { freieFenster, objektHinweise, offeneTreffer } from './dashboard.js';
 import { tageZwischen, addTage, eur, eigentuemerbericht, alleFristen, anlaesse, morgenbriefing } from './extras.js';
 import { anfrageText, feedbackText, preisText, offmarketText, erinnerungText, geburtstagText, jubilaeumText } from './texte.js';
+import { wochenberichtVorschlaege } from './wochenbericht.js';
+import { nachModus, terminErinnerungText, sendeAbVorTermin, fristMailVorschlaege, bewertungVorschlaege } from './nachfassen.js';
 
 export const AUTOMATIONEN = [
   { key: 'anfrage', name: 'Anfrage-Sofortantwort', text: 'Portal-Anfrage: persönliches Exposé mit Terminvorschlägen als Entwurf, Nele bestätigt nur noch.', wann: 'bei jeder neuen Anfrage' },
   { key: 'feedback', name: 'Besichtigungs-Feedback', text: 'Zwei Stunden nach einer Besichtigung eine kurze Feedbackfrage per WhatsApp; die Antwort landet am Objekt.', wann: '2 Std. nach dem Termin' },
-  { key: 'bericht', name: 'Wöchentlicher Eigentümerbericht', text: 'Jeden Montag je Objekt in Vermarktung zusammengestellt, an alle Eigentümer einer Partei.', wann: 'montags 07:00' },
+  { key: 'bericht', name: 'Wochenbericht an Verkäufer', text: 'Je Objekt einstellbar: Link zum Verkäufer-Cockpit, PDF oder WhatsApp-Text, an alle Eigentümer der Partei. Mit „vor Versand zeigen“ als Entwurf, sonst geht er automatisch (simuliert).', wann: 'je Objekt, Standard Fr 12:00' },
   { key: 'preis', name: 'Preis-Alarm', text: 'Viele Aufrufe, wenige Anfragen: Vorschlag für Preis- oder Exposé-Update an die Eigentümer.', wann: 'täglich' },
   { key: 'offmarket', name: 'Suchkunden zuerst (Off-Market)', text: 'Neues Objekt in Aufbereitung: passende Suchkunden bekommen es vor der Portal-Veröffentlichung.', wann: 'bei neuem Objekt' },
-  { key: 'erinnerung', name: 'Termin-Erinnerungen', text: 'Am Vortag an Interessenten, mit Bestätigen und Absagen; eine Absage gibt den Termin frei.', wann: 'am Vortag 17:00' },
-  { key: 'fristen', name: 'Fristenwächter', text: 'Reservierung, Finanzierungszusage, Notartermin und Übergabe; was hängt, wird zur Aufgabe.', wann: 'täglich' },
-  { key: 'anlaesse', name: 'Geburtstage und Kauf-Jubiläen', text: 'Persönliche Glückwünsche als Entwurf, gut fürs Empfehlungsgeschäft.', wann: 'morgens am Tag' },
+  { key: 'erinnerung', name: 'Termin-Erinnerungen', text: '24 Stunden vor jedem Termin mit Teilnehmern ein WhatsApp-Entwurf; je Kontakt einstellbar: Entwurf, automatisch oder Anruf-Erinnerung. Eine Absage gibt den Termin frei.', wann: '24 Std. vorher' },
+  { key: 'fristen', name: 'Fristenwächter', text: 'Reservierung, Finanzierungszusage, Löschungsbewilligung, Notartermin und Übergabe; was hängt, wird zur Aufgabe, dazu ein fertiger Nachhak-Text an die zuständige Stelle (Bank, Notariat, Käufer).', wann: 'täglich' },
+  { key: 'anlaesse', name: 'Geburtstage und Kauf-Jubiläen', text: 'Persönliche Glückwünsche, je Kontakt einstellbar: nur Entwurf, automatisch senden oder Anruf-Erinnerung für sehr gute Kunden.', wann: 'morgens am Tag' },
+  { key: 'bewertung', name: 'Bitte um Google-Bewertung', text: 'Einige Tage nach dem Notartermin ein persönlicher Entwurf mit dem Bewertungslink, einmal je Partei.', wann: 'X Tage nach Notar' },
   { key: 'dokumente', name: 'Dokumenten-Eingang', text: 'Anhänge aus Mail und WhatsApp erkennen, benennen, verschlüsselt ablegen und dem Objekt zuordnen.', wann: 'bei jedem Anhang' },
   { key: 'briefing', name: 'Morgenbriefing', text: 'Um 7 Uhr der Tag in fünf Zeilen an Nele: Termine, Wetter, wer wartet, das Wichtigste zuerst.', wann: 'täglich 07:00' }
 ];
@@ -61,13 +64,9 @@ const REGELN = {
     }
     return out;
   },
-  bericht(s, h, { erzwingen } = {}) {
-    const montag = new Date(h + 'T12:00').getDay() === 1;
-    if (!montag && !erzwingen) return [];
-    const kw = (() => { const d = new Date(h + 'T12:00'); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const w1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - w1) / 864e5 - 3 + ((w1.getDay() + 6) % 7)) / 7); })();
-    return s.objects.filter((o) => ['Vermarktung', 'Besichtigung', 'Reserviert'].includes(o.status)).flatMap((o) => eigentuemerVon(s, o).map((cid) => ({
-      ref: `bericht:${o.id}:${cid}:${h.slice(0, 4)}-${kw}`, kanal: 'Mail', an: cid, objektId: o.id, betreff: `Wochenbericht ${o.titel}, KW ${kw}`, text: eigentuemerbericht(s, o, h, kontakt(s, cid))
-    })));
+  bericht(s, h, { erzwingen, zeit } = {}) {
+    // je Objekt eingestellter Tag und Uhrzeit (wochenbericht.js); „Jetzt ausführen“ erzwingt den Bericht
+    return wochenberichtVorschlaege(s, h, { erzwingen, zeit: zeit || new Date().toTimeString().slice(0, 5) });
   },
   preis(s, h) {
     return objektHinweise(s, h).filter((x) => /Aufrufe|Tage am Markt/.test(x.text)).flatMap((x) => eigentuemerVon(s, x.o).slice(0, 1).map((cid) => ({
@@ -91,23 +90,27 @@ const REGELN = {
   },
   erinnerung(s, h) {
     const morgen = addTage(h, 1);
-    return s.events.filter((e) => e.tag === morgen && e.typ === 'Besichtigung' && e.status !== 'abgesagt').flatMap((e) => (e.teilnehmer || []).map((cid) => ({
-      ref: `erinnerung:${e.id}:${cid}`, kanal: 'WhatsApp', an: cid, objektId: e.objektId, betreff: 'Erinnerung an die Besichtigung',
-      text: erinnerungText({ c: kontakt(s, cid), o: s.objects.find((o) => o.id === e.objektId), e, h, wiederholung: s.events.some((x) => x.id !== e.id && x.objektId === e.objektId && x.tag < e.tag && (x.teilnehmer || []).includes(cid)) }), aktion: { art: 'erinnerung', eventId: e.id, contactId: cid }
-    })));
+    return s.events.filter((e) => e.tag === morgen && ['Besichtigung', 'Bewertung', 'Akquise', 'Notar'].includes(e.typ) && e.status !== 'abgesagt').flatMap((e) => (e.teilnehmer || []).map((cid) => {
+      const c = kontakt(s, cid); if (!c) return null;
+      const o = s.objects.find((x) => x.id === e.objektId);
+      const v = { ref: `erinnerung:${e.id}:${cid}`, kanal: 'WhatsApp', an: cid, objektId: e.objektId, betreff: e.typ === 'Besichtigung' ? 'Erinnerung an die Besichtigung' : `Erinnerung an den Termin (${e.typ})`, sendeAb: sendeAbVorTermin(e),
+        text: e.typ === 'Besichtigung' ? erinnerungText({ c, o, e, h, wiederholung: s.events.some((x) => x.id !== e.id && x.objektId === e.objektId && x.tag < e.tag && (x.teilnehmer || []).includes(cid)) }) : terminErinnerungText({ c, e, o, h }), aktion: { art: 'erinnerung', eventId: e.id, contactId: cid } };
+      return nachModus(v, c, { anlass: 'Terminerinnerung' });
+    }).filter(Boolean));
   },
   fristen(s, h) {
     return alleFristen(s, h).filter((f) => ['überfällig', 'dringend'].includes(f.stufe)).map((f) => ({
       ref: `fristen:${f.o.id}:${f.id}:${f.stufe}`, typ: 'aufgabe', objektId: f.o.id, betreff: `Frist ${f.stufe}: ${f.titel} (${f.o.id})`,
       text: `${f.titel} ${f.tage < 0 ? `ist seit ${-f.tage} Tagen überfällig` : f.tage === 0 ? 'ist heute fällig' : `ist in ${f.tage} Tagen fällig`}. ${f.wer ? 'Zuständig: ' + f.wer + '.' : ''} Nachhaken oder Frist im Objekt anpassen.`
-    }));
+    })).concat(fristMailVorschlaege(s, h));
   },
   anlaesse(s, h) {
-    return anlaesse(s, h, 3).map((a) => ({
+    return anlaesse(s, h, 3).map((a) => nachModus({
       ref: `anlass:${a.art}:${a.c.id}:${a.datum}`, kanal: a.c.phones.length ? 'WhatsApp' : 'Mail', an: a.c.id, objektId: a.o?.id || null, betreff: a.art === 'Geburtstag' ? 'Alles Gute zum Geburtstag' : `${a.jahre} Jahr${a.jahre > 1 ? 'e' : ''} im neuen Zuhause`,
-      text: a.art === 'Geburtstag' ? geburtstagText({ c: a.c, o: a.o || rolleObjekt(s, a.c.id)?.o, rolle: rolleObjekt(s, a.c.id)?.rolle }) : jubilaeumText({ c: a.c, o: a.o, jahre: a.jahre }), sendeAm: a.datum
-    }));
+      text: a.art === 'Geburtstag' ? geburtstagText({ c: a.c, o: a.o || rolleObjekt(s, a.c.id)?.o, rolle: rolleObjekt(s, a.c.id)?.rolle }) : jubilaeumText({ c: a.c, o: a.o, jahre: a.jahre }), sendeAm: a.datum, sendeAb: a.datum + 'T08:00'
+    }, a.c, { anlass: a.art }));
   },
+  bewertung(s, h) { return bewertungVorschlaege(s, h); },
   dokumente() { return []; }, // läuft beim Ablegen (Dateien, Nachrichten) und protokolliert dort
   briefing() { return []; } // geht an Nele selbst, kein Entwurf nötig
 };
@@ -119,6 +122,12 @@ export function vorschlaege(s, key, h, opt) {
 }
 
 export { morgenbriefing };
+
+// Den Vorschlag einer Regel zu einer bestimmten Referenz neu berechnen (z. B. mit anderer Du/Sie-Fassung)
+export function regelVorschlag(s, key, h, ref) {
+  const ohne = { ...s, entwuerfe: (s.entwuerfe || []).filter((e) => e.ref !== ref) }; // der Entwurf selbst zählt nicht als „schon erledigt“
+  return (REGELN[key]?.(ohne, h, { erzwingen: true }) || []).find((v) => v.ref === ref) || null;
+}
 
 // Offene Entwürfe der Automationen neu formulieren (nach neuen Textregeln oder geänderter Ansprache am Kontakt).
 // Nur Entwürfe, die noch niemand freigegeben hat; Neles eigene Änderungen im Text gehen dabei verloren, deshalb

@@ -7,6 +7,7 @@ import { ablegen } from '../lib/tresor.js';
 import { heute, addTage } from '../seed.js';
 import { unterlageText, rundgangText } from '../lib/texte.js';
 import Titelbild from '../Titelbild.jsx';
+import { KANAELE } from '../lib/anfragen.js';
 
 const STATUS = ['Akquise', 'Aufbereitung', 'Vermarktung', 'Besichtigung', 'Reserviert', 'Notar', 'Verkauft'];
 const ARTEN = ['Einfamilienhaus', 'Doppelhaushälfte', 'Reihenendhaus', 'Reihenmittelhaus', 'Etagenwohnung', 'Grundstück'];
@@ -114,7 +115,7 @@ function Detail({ o, tab0 }) {
           <div className="kpi"><span>Preis</span><b>{o.preis ? eur(o.preis) : '–'}</b></div>
           {o.wert && <div className="kpi"><span>Marktwert (Bewertung)</span><b style={{ fontSize: 18 }}>{eur(o.wert.wert)}</b><span>{eur(o.wert.von)}–{eur(o.wert.bis)}</span></div>}
         </div>
-        <div className="row wrap"><Btn onClick={() => go('wertermittlung', s.bewertungen[o.id] ? o.id : undefined)}>€ Wertermittlung</Btn><Btn onClick={() => go('expose', o.id)}>✎ Exposé</Btn><Btn onClick={() => go('suchkunden', o.id)}>⌕ Suchkunden</Btn><Btn onClick={() => go('preisgespraech', o.id)}>Preisgespräch</Btn><Btn onClick={() => go('mitbewerber', o.id)}>Mitbewerber</Btn><Btn onClick={() => go('finanzierung', o.id)}>Finanzierung und Nebenkosten</Btn><Btn onClick={() => go('cockpit', o.id)}>Verkäufer-Cockpit</Btn>{['Reserviert', 'Notar', 'Verkauft'].includes(o.status) && <><Btn onClick={() => go('abschluss', o.id)}>Notar und Fristen</Btn><Btn onClick={() => go('uebergabe', o.id)}>Übergabe</Btn></>}<Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn></div>
+        <div className="row wrap"><Btn onClick={() => go('wertermittlung', s.bewertungen[o.id] ? o.id : undefined)}>€ Wertermittlung</Btn><Btn onClick={() => go('expose', o.id)}>✎ Exposé</Btn><Btn onClick={() => go('suchkunden', o.id)}>⌕ Suchkunden</Btn><Btn onClick={() => go('preisgespraech', o.id)}>Preisgespräch</Btn><Btn onClick={() => go('mitbewerber', o.id)}>Mitbewerber</Btn><Btn onClick={() => go('finanzierung', o.id)}>Finanzierung und Nebenkosten</Btn><Btn onClick={() => go('cockpit', o.id)}>Verkäufer-Cockpit</Btn><Btn onClick={() => go('aufnahme', 'neu', o.id)}>✚ Objektaufnahme</Btn><Btn onClick={() => go('unterlagen', o.id)}>⎙ Maklerauftrag und Vollmacht</Btn>{['Reserviert', 'Notar', 'Verkauft'].includes(o.status) && <><Btn onClick={() => go('abschluss', o.id)}>Notar und Fristen</Btn><Btn onClick={() => go('uebergabe', o.id)}>Übergabe</Btn></>}<Btn ghost danger onClick={() => setDel(true)}>Löschen</Btn></div>
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[['daten', 'Daten'], ['vermarktung', 'Vermarktung'], ['beteiligte', `Beteiligte und Bedingungen (${o.beteiligte.length})`], ['unterlagen', `Unterlagen (${unterlagenAmpel(o, heute()).vor}/${unterlagenAmpel(o, heute()).gesamt})`], ['dateien', 'Dateien'], ['aufgaben', 'Aufgaben']]} />
       {tab === 'daten' && (
@@ -130,6 +131,7 @@ function Detail({ o, tab0 }) {
             <Field label="Kaufpreis €" hint={o.preisVorschlag && !o.preis ? `Vorschlag aus Bewertung: ${eur(o.preisVorschlag)}` : null}><Input type="number" value={o.preis} onChange={set('preis')} /></Field>
             <Field label="Provision Käufer"><Input value={o.provision} onChange={set('provision')} /></Field>
             <Field label="Energieausweis"><Input value={o.energie} onChange={set('energie')} /></Field>
+            <Field label="Herkunft des Auftrags (Kanal)" hint="Für das Erfolgs-Cockpit"><Select value={o.quelle || ''} onChange={(v) => upd((n) => { const x = n.objects.find((y) => y.id === o.id); x.quelle = v || undefined; if (v && !x.auftragAm) x.auftragAm = heute(); n.deals.filter((d) => d.objektId === o.id).forEach((d) => { d.quelle = v || undefined; }); })} options={[['', 'unbekannt'], ...KANAELE]} /></Field>
           </div>
           {o.preisVorschlag && !o.preis && <div className="row"><Btn sm onClick={() => { u((x) => { x.preis = x.preisVorschlag; }); toast('Angebotspreis übernommen'); }}>Vorschlag {eur(o.preisVorschlag)} übernehmen</Btn></div>}
           <Field label="Beschreibung"><Area rows={4} value={o.beschreibung} onChange={set('beschreibung')} /></Field>

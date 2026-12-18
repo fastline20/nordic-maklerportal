@@ -1,0 +1,1226 @@
+{
+  "version": 1,
+  "stand": "2026-12-18T23:19",
+  "projekt": "Nordic Maklerportal",
+  "kunde": "Nordic Immobilien, Nele König",
+  "fokus": "Durchsicht über Weihnachten vorbereiten, danach Stufe S0: Website in Webflow und Kernstrecke",
+  "termine": [
+    {
+      "datum": "2026-12-24",
+      "text": "Durchsicht der Arbeitsversion durch Nele über Weihnachten (bis 01.01.)"
+    },
+    {
+      "datum": "2027-01-01",
+      "text": "Start Paket und Stufe S0 (Website und Kernstrecke)"
+    },
+    {
+      "datum": "2027-03-31",
+      "text": "Gemeinsame Prüfung nach S0 bis S2"
+    }
+  ],
+  "hinweise": [
+    {
+      "fett": "Live",
+      "text": "Prototyp auf nordic-maklerportal-prototyp-fastline2.vercel.app, Stand Commit 797a0ce"
+    },
+    {
+      "fett": "Branch",
+      "text": "Arbeitsbranch claude/project-thread-apt9ip, noch nicht nach main zusammengeführt"
+    },
+    {
+      "fett": "Website",
+      "text": "HTML-Entwurf als Artefakt, lokaler Stand Commit 0592751"
+    }
+  ],
+  "rollen": [
+    {
+      "id": "fast",
+      "name": "Fast (FASTLINE)",
+      "aufgabe": "entscheidet, nimmt ab",
+      "art": "entscheidet"
+    },
+    {
+      "id": "claude",
+      "name": "Programmleitung",
+      "aufgabe": "Claude: Plan, Bau und Kontrolle",
+      "art": "leitung"
+    },
+    {
+      "id": "nele",
+      "name": "Nele König",
+      "aufgabe": "Kundin: fachliche Freigabe",
+      "art": "fach"
+    }
+  ],
+  "gruppen": [
+    {
+      "id": "intern",
+      "name": "Internes Portal",
+      "adresse": "nordic-maklerportal-prototyp-fastline2.vercel.app",
+      "bereiche": [
+        {
+          "id": "arbeit",
+          "name": "Arbeit",
+          "kurz": "Übersicht, Aufgaben, Anfragen, Kommunikation, Kalender, Freigaben, Textbausteine",
+          "bauplan": "docs/bereiche/arbeit.md",
+          "naechstes": "Anfragen an die echte Formular-Anbindung der Website hängen (S0), damit die Antwortuhr mit echten Eingängen läuft.",
+          "features": [
+            {
+              "id": "arbeit-uebersicht",
+              "name": "Übersicht mit Widgets für den Alltag",
+              "status": "prototyp",
+              "stufe": "S1",
+              "abhaengig": [
+                "PropStack lesend"
+              ],
+              "notiz": "Rechnet alles aus den Daten des Portals, heute Musterdaten."
+            },
+            {
+              "id": "arbeit-wetter",
+              "name": "Wetter für Besichtigungstage (DWD)",
+              "status": "echt",
+              "stufe": "",
+              "notiz": "Echte DWD-Vorhersage über api/wetter.js, eine Stunde zwischengespeichert."
+            },
+            {
+              "id": "arbeit-aufgaben",
+              "name": "Aufgaben, Dringendes rot und oben",
+              "status": "prototyp",
+              "stufe": "S1",
+              "abhaengig": [
+                "PropStack lesend"
+              ],
+              "notiz": "Aufgaben liegen im Browser-Speicher."
+            },
+            {
+              "id": "arbeit-anfragen",
+              "name": "Website-Anfragen mit Antwortuhr",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Formular-Anbindung Website"
+              ],
+              "notiz": "Musteranfragen; Übernahme in Wertermittlung und PropStack ist simuliert."
+            },
+            {
+              "id": "arbeit-kommunikation",
+              "name": "Kommunikation mit Entwürfen je Kontakt",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "Mailversand über PropStack"
+              ],
+              "notiz": "Texte über texte.js mit Anrede und Nähe je Kontakt; Versand simuliert."
+            },
+            {
+              "id": "arbeit-kalender",
+              "name": "Kalender mit Objekt, Teilnehmern und Vorbereitung",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "Google-Konto"
+              ],
+              "notiz": "Termine sind Musterdaten."
+            },
+            {
+              "id": "arbeit-freigaben",
+              "name": "Freigaben: alle Entwürfe an einem Ort",
+              "status": "prototyp",
+              "stufe": "S2",
+              "notiz": "Fassung Du/Sie im Entwurf umschaltbar; nichts geht ungefragt raus."
+            },
+            {
+              "id": "arbeit-textbausteine",
+              "name": "Textbausteine in Sie- und Du-Fassung",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack-Bausteine anlegen"
+              ],
+              "notiz": "Je Anlass zwei Bausteine mit PropStack-Baustein-ID (heute Platzhalter)."
+            },
+            {
+              "id": "arbeit-mailversand",
+              "name": "Mailversand über PropStack-Bausteine",
+              "status": "offen",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack-Anbindung",
+                "Zweiter API-Schlüssel"
+              ],
+              "notiz": "PropStack verschickt über die Schnittstelle nur mit Bausteinen (snippet_id)."
+            },
+            {
+              "id": "arbeit-google-kalender",
+              "name": "Abgleich mit Google Kalender",
+              "status": "offen",
+              "stufe": "S2",
+              "abhaengig": [
+                "Google-Konto"
+              ],
+              "notiz": "Geplant alle 5 Minuten; Grundlage auch für Terminbuchung der Website."
+            }
+          ]
+        },
+        {
+          "id": "unterwegs",
+          "name": "Unterwegs",
+          "kurz": "Besichtigungen, Objektaufnahme, Unterlagen, Übergaben, Fristen und Notar, Unterschriften",
+          "bauplan": "docs/bereiche/unterwegs.md",
+          "naechstes": "Mustertexte Maklerauftrag, Vollmacht und Übergabeprotokoll rechtlich prüfen lassen (Voraussetzung für echten Einsatz).",
+          "features": [
+            {
+              "id": "unterwegs-besichtigungen",
+              "name": "Besichtigungen mit Notizen und Teilnehmerübernahme",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack-Anbindung"
+              ],
+              "notiz": "Teilnehmer werden als Interessenten übernommen (im Browser-Speicher)."
+            },
+            {
+              "id": "unterwegs-aufnahme",
+              "name": "Objektaufnahme vor Ort, geführt fürs Tablet",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack schreibend"
+              ],
+              "notiz": "Zwischenstand wird laufend gespeichert; am Ende entstehen Objekt und Standardaufgaben."
+            },
+            {
+              "id": "unterwegs-unterlagen",
+              "name": "Maklerauftrag, Vollmacht, Übergabeprotokoll vorausgefüllt",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "Rechtliche Prüfung der Mustertexte",
+                "Eigener Provisionssatz"
+              ],
+              "notiz": "Fehlende Angaben werden markiert und abgefragt."
+            },
+            {
+              "id": "unterwegs-uebergaben",
+              "name": "Übergaben mit Zählerständen und Schlüsseln",
+              "status": "prototyp",
+              "stufe": "S2",
+              "notiz": "Musterdaten."
+            },
+            {
+              "id": "unterwegs-fristen",
+              "name": "Fristen und Notar mit Nachhak-Text",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "Mailversand über PropStack"
+              ],
+              "notiz": "Fristenwächter erzeugt Aufgaben und Entwürfe an die zuständige Stelle."
+            },
+            {
+              "id": "unterwegs-unterschriften",
+              "name": "Unterschrift auf dem Tablet",
+              "status": "prototyp",
+              "stufe": "S2",
+              "notiz": "Einfache Unterschrift im Browser, keine qualifizierte Signatur."
+            },
+            {
+              "id": "unterwegs-ablage",
+              "name": "Fertige Unterlagen als PDF in PropStack ablegen",
+              "status": "offen",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack schreibend"
+              ]
+            },
+            {
+              "id": "unterwegs-esignatur",
+              "name": "Rechtssichere elektronische Signatur über einen Anbieter",
+              "status": "offen",
+              "stufe": "S4",
+              "abhaengig": [
+                "Anbieterwahl",
+                "Rechtliche Prüfung"
+              ],
+              "notiz": "Für Maklerauftrag und Vollmacht klären, welche Form reicht."
+            }
+          ]
+        },
+        {
+          "id": "bestand",
+          "name": "Bestand",
+          "kurz": "Kontakte und Parteien, Suchkunden, Objekte, Vorgänge, Dateien",
+          "bauplan": "docs/bereiche/bestand.md",
+          "naechstes": "Kontakte, Objekte und Suchprofile lesend aus PropStack holen (S1), Musterdaten bleiben als Demo-Modus.",
+          "features": [
+            {
+              "id": "bestand-kontakte",
+              "name": "Kontakte mit Anrede, Du/Sie und Nähe",
+              "status": "prototyp",
+              "stufe": "S1",
+              "abhaengig": [
+                "PropStack lesend"
+              ],
+              "notiz": "Einwilligung je Kanal mit Datum, Quelle und Wortlaut."
+            },
+            {
+              "id": "bestand-suchkunden",
+              "name": "Suchkunden-Abgleich mit Begründung",
+              "status": "prototyp",
+              "stufe": "S1",
+              "abhaengig": [
+                "PropStack lesend"
+              ],
+              "notiz": "Sammelversand ab 60 % nur mit gültiger Einwilligung und einem Freigabeschritt."
+            },
+            {
+              "id": "bestand-objekte",
+              "name": "Objekte mit Titelbild und Vorschau",
+              "status": "prototyp",
+              "stufe": "S1",
+              "abhaengig": [
+                "PropStack lesend",
+                "Echte Fotos"
+              ],
+              "notiz": "Ohne Foto zeigt ein Musterbild Objektart und Lage."
+            },
+            {
+              "id": "bestand-vorgaenge",
+              "name": "Vorgänge von Anfrage bis Notar",
+              "status": "prototyp",
+              "stufe": "S1",
+              "abhaengig": [
+                "PropStack lesend"
+              ]
+            },
+            {
+              "id": "bestand-dateien",
+              "name": "Dateiablage, verschlüsselt im Browser",
+              "status": "prototyp",
+              "stufe": "S1",
+              "abhaengig": [
+                "Datenhaltung Neon"
+              ],
+              "notiz": "AES-GCM im Browser; im Echtbetrieb serverseitig mit Schlüsselverwaltung."
+            },
+            {
+              "id": "bestand-abgleich",
+              "name": "Ergänzende Felder zurück nach PropStack schreiben",
+              "status": "offen",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack schreibend"
+              ],
+              "notiz": "Was PropStack nicht kennt, bleibt im Portal (Neon)."
+            }
+          ]
+        },
+        {
+          "id": "wachstum",
+          "name": "Wachstum",
+          "kurz": "Akquise-Radar, Empfehlungen, Wiedervorlage Eigentümer, Mitbewerber, Ziele und Pipeline, Erfolg",
+          "bauplan": "docs/bereiche/wachstum.md",
+          "naechstes": "Provisionsprognose vereinheitlichen: ein Rechenweg (src/lib/ziele.js) für Widget, Pipeline und Jahresziel.",
+          "features": [
+            {
+              "id": "wachstum-radar",
+              "name": "Akquise-Radar",
+              "status": "prototyp",
+              "stufe": "S4",
+              "notiz": "Musterdaten."
+            },
+            {
+              "id": "wachstum-empfehlungen",
+              "name": "Empfehlungen mit Dank-Entwurf",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "Mailversand über PropStack"
+              ]
+            },
+            {
+              "id": "wachstum-wiedervorlage",
+              "name": "Wiedervorlage Eigentümer: Postkarten nach 3, 6, 12 Monaten",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack lesend"
+              ],
+              "notiz": "Übersicht anstehender Postkarten mit Druckfassung."
+            },
+            {
+              "id": "wachstum-mitbewerber",
+              "name": "Mitbewerber-Beobachtung",
+              "status": "prototyp",
+              "stufe": "S4",
+              "notiz": "Von Hand gepflegte Musterwerte."
+            },
+            {
+              "id": "wachstum-pipeline",
+              "name": "Ziel-Zähler und Provisionsprognose nach Phase",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack lesend",
+                "Eigener Provisionssatz"
+              ],
+              "notiz": "Widget „Provisions-Prognose“ der Übersicht rechnet noch anders."
+            },
+            {
+              "id": "wachstum-erfolg",
+              "name": "Erfolg: Website, Anfrage, Termin, Auftrag je Quelle",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Messung Website"
+              ],
+              "notiz": "Besuche und Rechner-Nutzungen sind Musterwerte."
+            },
+            {
+              "id": "wachstum-messung",
+              "name": "Echte Besucherzahlen aus der Website-Statistik",
+              "status": "offen",
+              "stufe": "S0",
+              "abhaengig": [
+                "Einwilligung und Messung live"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "buero",
+          "name": "Büro",
+          "kurz": "Rechnungen und DATEV, Kilometerbuch, Datenschutz, Urlaub und Vertretung",
+          "bauplan": "docs/bereiche/buero.md",
+          "naechstes": "Kontenrahmen und Konten mit Neles Steuerberater abstimmen.",
+          "features": [
+            {
+              "id": "buero-rechnungen",
+              "name": "Rechnungen und Export für den Steuerberater",
+              "status": "prototyp",
+              "stufe": "S4",
+              "abhaengig": [
+                "Kontenrahmen mit Steuerberater"
+              ],
+              "notiz": "DATEV-nahes CSV ohne EXTF-Kopfsatz, kein vollständiger DATEV-Import."
+            },
+            {
+              "id": "buero-kilometer",
+              "name": "Kilometerbuch aus den Kalenderterminen",
+              "status": "prototyp",
+              "stufe": "S4",
+              "abhaengig": [
+                "Google-Konto"
+              ],
+              "notiz": "Entfernungen geschätzt (Luftlinie mal 1,3)."
+            },
+            {
+              "id": "buero-datenschutz",
+              "name": "Datenschutz: Auftragsverarbeiter, Löschfristen",
+              "status": "prototyp",
+              "stufe": "S4",
+              "abhaengig": [
+                "Prüfung Datenschutzberatung"
+              ],
+              "notiz": "Fristen sind Vorschläge."
+            },
+            {
+              "id": "buero-vertretung",
+              "name": "Urlaub und Vertretung mit Abwesenheitstexten",
+              "status": "prototyp",
+              "stufe": "S4"
+            },
+            {
+              "id": "buero-routen",
+              "name": "Echte Strecken über einen Routendienst",
+              "status": "offen",
+              "stufe": "S4"
+            },
+            {
+              "id": "buero-datev",
+              "name": "Vollständiger DATEV-Export oder Schnittstelle Steuerunterlagen",
+              "status": "offen",
+              "stufe": "S4",
+              "abhaengig": [
+                "Abstimmung Steuerberater"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "werkzeuge",
+          "name": "Werkzeuge",
+          "kurz": "Wertermittlung, Exposé-Studio, Finanzierung, Wissensbasis, KI-Lösungen",
+          "bauplan": "docs/bereiche/werkzeuge.md",
+          "naechstes": "Fachliche Vorgaben von Nele für Zustandsfaktoren und Spanne einarbeiten (gleiche Zahlen in Portal und Website-Rechner).",
+          "features": [
+            {
+              "id": "werkzeuge-wertermittlung",
+              "name": "Marktwert als nachvollziehbare Rechnung",
+              "status": "prototyp",
+              "stufe": "S4",
+              "abhaengig": [
+                "Fachliche Vorgaben Nele"
+              ],
+              "notiz": "Jede Zahl mit Formel und Quelle; Zustandsfaktoren sind Annahmen."
+            },
+            {
+              "id": "werkzeuge-karten",
+              "name": "Hintergrundkarten basemap.de und OSM",
+              "status": "echt",
+              "stufe": "",
+              "notiz": "Amtliche Karte des BKG, Rückfall auf OSM."
+            },
+            {
+              "id": "werkzeuge-infrastruktur",
+              "name": "Infrastruktur im Umkreis aus OpenStreetMap",
+              "status": "echt",
+              "stufe": "",
+              "notiz": "Über api/poi.js, nur Schleswig-Holstein, bis 3 km."
+            },
+            {
+              "id": "werkzeuge-marktdaten",
+              "name": "Amtliche Richtwerte und Preisindex (GMB 2024)",
+              "status": "echt",
+              "stufe": "",
+              "notiz": "Werte 2026 sind fortgeschrieben (Muster) bis zum neuen Bericht."
+            },
+            {
+              "id": "werkzeuge-sprengnetter",
+              "name": "Vergleichswerte über Sprengnetter",
+              "status": "offen",
+              "stufe": "S4",
+              "abhaengig": [
+                "Sprengnetter-Zugang und Budget"
+              ]
+            },
+            {
+              "id": "werkzeuge-expose",
+              "name": "Exposé-Studio mit KI-Hilfe in jedem Feld",
+              "status": "prototyp",
+              "stufe": "S3",
+              "abhaengig": [
+                "Claude-Anbindung"
+              ],
+              "notiz": "Heute regelbasiert; später schreibt Claude mit denselben Eingaben."
+            },
+            {
+              "id": "werkzeuge-finanzierung",
+              "name": "Nebenkosten und Finanzierung rechnen",
+              "status": "prototyp",
+              "stufe": "S4"
+            },
+            {
+              "id": "werkzeuge-wissen",
+              "name": "Wissensbasis für Nele und Assistentin",
+              "status": "prototyp",
+              "stufe": "S4",
+              "abhaengig": [
+                "Erste 20 Einträge von Nele"
+              ]
+            },
+            {
+              "id": "werkzeuge-ki",
+              "name": "KI-Lösungen (Übersicht der Helfer)",
+              "status": "prototyp",
+              "stufe": "S3",
+              "abhaengig": [
+                "Claude-Anbindung"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "assistentin",
+          "name": "Assistentin",
+          "kurz": "Chat und Sprache, Rückfrage vor Änderungen, WhatsApp, Cloud-Telefonie, Besichtigungsmodus",
+          "bauplan": "docs/bereiche/assistentin.md",
+          "naechstes": "Festnetznummer festlegen; davon hängen WhatsApp Business und Cloud-Telefonie ab.",
+          "features": [
+            {
+              "id": "assistentin-chat",
+              "name": "Chat und Spracheingabe",
+              "status": "prototyp",
+              "stufe": "S3",
+              "abhaengig": [
+                "Claude-Anbindung"
+              ],
+              "notiz": "Regelbasiert; Spracheingabe über den Browser (Chrome, Safari)."
+            },
+            {
+              "id": "assistentin-rueckfrage",
+              "name": "Rückfrage „Soll ich das ändern?“ vor jeder Änderung",
+              "status": "prototyp",
+              "stufe": "S3",
+              "notiz": "Ändert erst nach Ja."
+            },
+            {
+              "id": "assistentin-besichtigungsmodus",
+              "name": "Besichtigungsmodus: Anrufe an Mailbox oder Vertretung",
+              "status": "prototyp",
+              "stufe": "S3",
+              "abhaengig": [
+                "Cloud-Telefonie"
+              ],
+              "notiz": "Schaltet sich über den Kalender; Umleitung simuliert."
+            },
+            {
+              "id": "assistentin-sonnet",
+              "name": "Echte KI mit Werkzeugen (Claude Sonnet)",
+              "status": "offen",
+              "stufe": "S3",
+              "abhaengig": [
+                "Datenhaltung Neon",
+                "PropStack-Anbindung"
+              ]
+            },
+            {
+              "id": "assistentin-whatsapp",
+              "name": "WhatsApp Business für Entwürfe an Kunden",
+              "status": "offen",
+              "stufe": "S3",
+              "abhaengig": [
+                "Festnetznummer",
+                "Einwilligung je Kanal"
+              ],
+              "notiz": "Im Prototyp nur als Simulation sichtbar."
+            },
+            {
+              "id": "assistentin-telefonie",
+              "name": "Cloud-Telefonie (RingCentral)",
+              "status": "offen",
+              "stufe": "S3",
+              "abhaengig": [
+                "Festnetznummer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "plattform",
+          "name": "Plattform",
+          "kurz": "Login, Ansichten und Rollen, Rundgang und Feedback, PropStack-Anbindung, Datenhaltung, Automationen-Kern, Vercel-Funktionen, PWA",
+          "bauplan": "docs/bereiche/plattform.md",
+          "naechstes": "Zweiten PropStack-API-Schlüssel einrichten und lesenden Zugriff bauen (S1).",
+          "features": [
+            {
+              "id": "plattform-login",
+              "name": "Anmeldung mit zweitem Faktor (Simulation)",
+              "status": "prototyp",
+              "stufe": "S1",
+              "notiz": "Jeder sechsstellige Code geht."
+            },
+            {
+              "id": "plattform-konten",
+              "name": "Echte Konten und Anmeldung",
+              "status": "offen",
+              "stufe": "S1",
+              "abhaengig": [
+                "Datenhaltung Neon"
+              ]
+            },
+            {
+              "id": "plattform-rollen",
+              "name": "Ansichten Nele, Vollständig, Mitarbeiterin",
+              "status": "prototyp",
+              "stufe": "S1",
+              "notiz": "Zähler in der Mitarbeiterinnen-Ansicht zählen noch alles."
+            },
+            {
+              "id": "plattform-rundgang",
+              "name": "Rundgang und Feedback je Seite",
+              "status": "prototyp",
+              "stufe": "S0",
+              "notiz": "Für Neles Durchsicht über Weihnachten."
+            },
+            {
+              "id": "plattform-propstack",
+              "name": "PropStack-Anbindung lesend und schreibend",
+              "status": "offen",
+              "stufe": "S1",
+              "abhaengig": [
+                "Zweiter API-Schlüssel"
+              ],
+              "notiz": "S1 lesend, S2 schreibend."
+            },
+            {
+              "id": "plattform-speicher",
+              "name": "Speicher im Browser mit Migration",
+              "status": "prototyp",
+              "stufe": "",
+              "notiz": "localStorage; nichts geht nach außen."
+            },
+            {
+              "id": "plattform-neon",
+              "name": "Datenhaltung in Neon (Postgres)",
+              "status": "offen",
+              "stufe": "S1",
+              "notiz": "Nur Zusatzdaten, PropStack bleibt führend."
+            },
+            {
+              "id": "plattform-automationen",
+              "name": "Automationen-Kern: Regeln erzeugen nur Entwürfe",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack-Anbindung"
+              ],
+              "notiz": "Läuft im Browser; im Echtbetrieb als geplante Vercel-Funktion."
+            },
+            {
+              "id": "plattform-vercel",
+              "name": "Vercel-Funktionen (Wetter, Infrastruktur)",
+              "status": "echt",
+              "stufe": "",
+              "notiz": "Läuft live auf Vercel."
+            },
+            {
+              "id": "plattform-pwa",
+              "name": "Installierbare Webapp fürs Handy",
+              "status": "prototyp",
+              "stufe": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extern",
+      "name": "Nach außen",
+      "adresse": "nordicimmobilien.de (geplant), heute HTML-Entwurf als Artefakt",
+      "bereiche": [
+        {
+          "id": "website",
+          "name": "Website",
+          "kurz": "nordicimmobilien.de: Wertrechner, Einwilligung, Standortseiten, Suchauftrag, Termin, Marktbericht",
+          "bauplan": "docs/bereiche/website.md",
+          "naechstes": "Festnetznummer und Büroanschrift eintragen, dann Bau in Webflow nach Freigabe des Entwurfs (S0, Januar 2027).",
+          "features": [
+            {
+              "id": "website-entwurf",
+              "name": "HTML-Entwurf aller Seiten",
+              "status": "prototyp",
+              "stufe": "S0",
+              "notiz": "Als Artefakt; Festnetznummer noch Platzhalter."
+            },
+            {
+              "id": "website-wertrechner",
+              "name": "Wertrechner mit Sofort-Preisspanne",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Fachliche Vorgaben Nele"
+              ],
+              "notiz": "Rechnet mit amtlichen Richtwerten; Teilraum-Zuordnung und Zustandsfaktoren zur Prüfung."
+            },
+            {
+              "id": "website-einwilligung",
+              "name": "Einwilligung, Cookie-Banner und Messung",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Freigabe der Texte durch Rechtsberatung"
+              ],
+              "notiz": "Consent Mode v2 vorbereitet, Standard verweigert."
+            },
+            {
+              "id": "website-standorte",
+              "name": "Standortseiten Nortorf, Rendsburg, Kiel, Eckernförde",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Büroanschrift Nortorf"
+              ]
+            },
+            {
+              "id": "website-suchauftrag",
+              "name": "Suchauftrag hinterlegen",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Formular-Anbindung Website"
+              ],
+              "notiz": "Speichern simuliert; später Suchkunde mit Suchprofil in PropStack."
+            },
+            {
+              "id": "website-termin",
+              "name": "Termin online buchen",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Google-Konto"
+              ],
+              "notiz": "Freie Zeiten simuliert; später Free/Busy aus Google Kalender."
+            },
+            {
+              "id": "website-marktbericht",
+              "name": "Marktbericht für die Region",
+              "status": "prototyp",
+              "stufe": "S0",
+              "notiz": "Zahlen aus dem GMB 2024."
+            },
+            {
+              "id": "website-strukturdaten",
+              "name": "Strukturierte Daten, llms.txt, Sitemap",
+              "status": "prototyp",
+              "stufe": "S0",
+              "abhaengig": [
+                "Domain bestätigen",
+                "Büroanschrift Nortorf"
+              ]
+            },
+            {
+              "id": "website-formulare",
+              "name": "Formular-Anbindung an PropStack über Vercel-Funktion",
+              "status": "offen",
+              "stufe": "S0",
+              "abhaengig": [
+                "Zweiter API-Schlüssel",
+                "Freigabe der Texte durch Rechtsberatung"
+              ],
+              "notiz": "Geplant als /api/anfrage mit Bestätigungslink (Double-Opt-in)."
+            },
+            {
+              "id": "website-webflow",
+              "name": "Bau in Webflow und Livegang auf nordicimmobilien.de",
+              "status": "offen",
+              "stufe": "S0",
+              "abhaengig": [
+                "Domain bestätigen",
+                "Festnetznummer",
+                "Echte Fotos"
+              ]
+            },
+            {
+              "id": "website-google-profil",
+              "name": "Google-Unternehmensprofil verifiziert",
+              "status": "offen",
+              "stufe": "S0",
+              "abhaengig": [
+                "Büroanschrift Nortorf"
+              ],
+              "notiz": "Erste Verifizierung fehlgeschlagen."
+            }
+          ]
+        },
+        {
+          "id": "verkaeufer",
+          "name": "Verkäufer",
+          "kurz": "Verkäufer-Cockpit-Link und Wochenbericht für Eigentümer",
+          "bauplan": "docs/bereiche/verkaeufer.md",
+          "naechstes": "Geschützten Link für Eigentümer bauen (eigene Adresse je Objekt, ablaufend), sobald Neon und Konten stehen.",
+          "features": [
+            {
+              "id": "verkaeufer-cockpit",
+              "name": "Verkäufer-Cockpit je Objekt",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "PropStack lesend"
+              ],
+              "notiz": "Ansicht im Portal; der Eigentümer-Link ist noch nicht echt."
+            },
+            {
+              "id": "verkaeufer-wochenbericht",
+              "name": "Wochenbericht einstellbar, Standard Freitag 12 Uhr",
+              "status": "prototyp",
+              "stufe": "S2",
+              "abhaengig": [
+                "Mailversand über PropStack"
+              ],
+              "notiz": "Je Objekt: aus, Cockpit-Link, PDF oder WhatsApp-Text; mit Vorschau."
+            },
+            {
+              "id": "verkaeufer-preisgespraech",
+              "name": "Preisgespräch mit Marktdaten",
+              "status": "prototyp",
+              "stufe": "S2"
+            },
+            {
+              "id": "verkaeufer-link",
+              "name": "Geschützter Cockpit-Link für Eigentümer",
+              "status": "offen",
+              "stufe": "S2",
+              "abhaengig": [
+                "Echte Konten",
+                "Datenhaltung Neon"
+              ]
+            },
+            {
+              "id": "verkaeufer-versand",
+              "name": "Automatischer Versand des Wochenberichts",
+              "status": "offen",
+              "stufe": "S2",
+              "abhaengig": [
+                "Mailversand über PropStack",
+                "Automationen als Vercel-Funktion"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "wartetAuf": [
+    {
+      "wer": "fast",
+      "titel": "Keine echten Kundendaten in den Prototyp",
+      "text": "Der Prototyp speichert im Browser und läuft mit Musterdaten; nichts geht nach außen. Bis Konten und Datenhaltung echt sind, bitte keine echten Namen, Adressen oder Unterlagen eintragen, auch nicht beim Rundgang.",
+      "frist": null,
+      "marke": "gilt immer",
+      "stufe": "kritisch",
+      "bereiche": [
+        "plattform",
+        "bestand"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Beauftragung Paket ab 1.1.2027 bestätigen",
+      "text": "Im Termin noch nicht bestätigt. Davon hängt der Start von S0 im Januar ab.",
+      "frist": "2026-12-31",
+      "marke": "bis 31.12.",
+      "stufe": "dringend",
+      "bereiche": [
+        "website",
+        "plattform"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Festnetznummer festlegen",
+      "text": "Steht auf Website, Visitenkarten und Unterlagen und ist Voraussetzung für WhatsApp Business und Cloud-Telefonie. Muss vor dem Druck der Visitenkarten feststehen.",
+      "frist": "2027-01-10",
+      "marke": "bis 10.01.",
+      "stufe": "dringend",
+      "bereiche": [
+        "website",
+        "assistentin",
+        "unterwegs"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Büroanschrift Nortorf",
+      "text": "Für Impressum, Google-Unternehmensprofil, strukturierte Daten und die vorausgefüllten Unterlagen.",
+      "frist": "2027-01-10",
+      "marke": "bis 10.01.",
+      "stufe": "dringend",
+      "bereiche": [
+        "website",
+        "unterwegs"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Domain bestätigen",
+      "text": "Angenommen ist nordicimmobilien.de. Davon hängen Webflow-Bau, Sitemap, strukturierte Daten und Mailadressen ab.",
+      "frist": "2027-01-10",
+      "marke": "bis 10.01.",
+      "stufe": "dringend",
+      "bereiche": [
+        "website"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Einwilligungs- und Vertragstexte freigeben lassen",
+      "text": "Datenschutz- und Rechtsberatung prüft Cookie-Banner, Einwilligungen der Formulare sowie Maklerauftrag, Vollmacht und Übergabeprotokoll. Vorher geht nichts davon live.",
+      "frist": "2027-01-31",
+      "marke": "bis 31.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "website",
+        "unterwegs",
+        "buero"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Zweiter PropStack-API-Schlüssel fürs Portal",
+      "text": "Eigener Schlüssel nur für das Portal, getrennt von der Website. Voraussetzung für S1 (echte Daten lesend) und die Formular-Anbindung.",
+      "frist": "2027-01-31",
+      "marke": "bis 31.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "plattform",
+        "website"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Google-Konto für Kalender",
+      "text": "Für den Abgleich des Kalenders, die Terminbuchung der Website und das Kilometerbuch.",
+      "frist": "2027-01-31",
+      "marke": "bis 31.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "arbeit",
+        "website",
+        "buero"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Google-Unternehmensprofil neu verifizieren",
+      "text": "Die erste Verifizierung ist gescheitert, das Video wirkte wie eine Baustelle. Neuer Versuch, sobald Anschrift und Büro vorzeigbar sind.",
+      "frist": null,
+      "marke": "wartet auf dich",
+      "stufe": "normal",
+      "bereiche": [
+        "website"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Zusammenführen des Arbeitsbranches nach main",
+      "text": "Der Arbeitsbranch claude/project-thread-apt9ip ist live, main ist alt. Entscheiden, ob und wann zusammengeführt wird.",
+      "frist": null,
+      "marke": "wartet auf dich",
+      "stufe": "normal",
+      "bereiche": [
+        "plattform"
+      ]
+    },
+    {
+      "wer": "fast",
+      "titel": "Sprengnetter: Zugang und Budget",
+      "text": "Zweite Quelle für Vergleichswerte in der Wertermittlung. Erst für S4 nötig.",
+      "frist": null,
+      "marke": "für S4",
+      "stufe": "info",
+      "bereiche": [
+        "werkzeuge"
+      ]
+    },
+    {
+      "wer": "nele",
+      "titel": "Rundgang durch die Arbeitsversion mit Feedback",
+      "text": "Über Weihnachten einmal durch alle Stationen gehen und je Seite Rückmeldung geben. Die Rückmeldungen steuern S0 und S1.",
+      "frist": "2027-01-01",
+      "marke": "bis 01.01.",
+      "stufe": "dringend",
+      "bereiche": [
+        "plattform",
+        "arbeit",
+        "unterwegs"
+      ]
+    },
+    {
+      "wer": "nele",
+      "titel": "Kundenstimmen freigeben",
+      "text": "Für Website und Exposés. Nur freigegebene Stimmen mit Einverständnis der Kunden.",
+      "frist": "2027-01-15",
+      "marke": "bis 15.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "website"
+      ]
+    },
+    {
+      "wer": "nele",
+      "titel": "Echte Fotos statt KI-Bilder",
+      "text": "Porträt, Büro und Objekte für Website und Print. KI-Bilder wirken unecht und sollen vor dem Livegang raus.",
+      "frist": "2027-01-15",
+      "marke": "bis 15.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "website",
+        "bestand"
+      ]
+    },
+    {
+      "wer": "nele",
+      "titel": "Eigener Provisionssatz",
+      "text": "Für Maklerauftrag, Website und Provisionsprognose. Heute rechnet das Portal mit 3,57 % je Seite.",
+      "frist": "2027-01-15",
+      "marke": "bis 15.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "unterwegs",
+        "website",
+        "wachstum"
+      ]
+    },
+    {
+      "wer": "nele",
+      "titel": "Fachliche Vorgaben für Wertermittlung und Rechner-Spanne",
+      "text": "Zustandsfaktoren, Zu- und Abschläge und wie breit die Spanne im Website-Rechner sein darf.",
+      "frist": "2027-01-15",
+      "marke": "bis 15.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "werkzeuge",
+        "website"
+      ]
+    },
+    {
+      "wer": "nele",
+      "titel": "Teilraum-Zuordnung der Orte prüfen",
+      "text": "Welcher Ort zu welchem Teilraum des Grundstücksmarktberichts gehört; davon hängen die Richtwerte im Rechner ab.",
+      "frist": "2027-01-15",
+      "marke": "bis 15.01.",
+      "stufe": "normal",
+      "bereiche": [
+        "werkzeuge",
+        "website"
+      ]
+    },
+    {
+      "wer": "nele",
+      "titel": "Wissensbasis: erste 20 Einträge",
+      "text": "Häufige Fragen und Abläufe in Neles Worten, damit Wissensbasis und später die Assistentin damit arbeiten.",
+      "frist": "2027-03-31",
+      "marke": "bis 31.03.",
+      "stufe": "info",
+      "bereiche": [
+        "werkzeuge",
+        "assistentin"
+      ]
+    }
+  ],
+  "pruefung": [
+    {
+      "titel": "Zusammenführung von vier Zweigen am 18.12.",
+      "text": "Vier parallel gebaute Zweige wurden an einem Tag zusammengeführt und live gestellt. Bisher hat niemand ein zweites Mal durchgesehen; Durchklicken aller Seiten in allen drei Ansichten steht aus.",
+      "marke": "zweiter Blick",
+      "stufe": "dringend",
+      "bereiche": [
+        "plattform"
+      ]
+    },
+    {
+      "titel": "Mustertexte Maklerauftrag, Vollmacht, Übergabeprotokoll",
+      "text": "Vorausgefüllte Unterlagen beruhen auf Mustertexten. Vor dem ersten echten Einsatz rechtlich prüfen lassen.",
+      "marke": "rechtlich",
+      "stufe": "normal",
+      "bereiche": [
+        "unterwegs"
+      ]
+    },
+    {
+      "titel": "Einwilligungs- und Cookie-Texte",
+      "text": "Cookie-Banner, Formular-Einwilligungen und Einwilligung je Kanal im Portal brauchen die Freigabe der Datenschutzberatung.",
+      "marke": "Datenschutz",
+      "stufe": "normal",
+      "bereiche": [
+        "website",
+        "bestand"
+      ]
+    },
+    {
+      "titel": "Teilraum-Zuordnung und Zustandsfaktoren im Wertrechner",
+      "text": "Die Sofort-Spanne hängt an der Zuordnung der Orte zu Teilräumen und an angenommenen Zustandsfaktoren. Fachlich durch Nele prüfen.",
+      "marke": "fachlich",
+      "stufe": "normal",
+      "bereiche": [
+        "website",
+        "werkzeuge"
+      ]
+    },
+    {
+      "titel": "Uneinheitliche Provisionsprognose",
+      "text": "Das Widget „Provisions-Prognose“ der Übersicht rechnet mit der Provision laut Objekt, Pipeline und Jahresziel mit 3,57 % je Seite. Auf einen Rechenweg vereinheitlichen.",
+      "marke": "Rechenweg",
+      "stufe": "normal",
+      "bereiche": [
+        "wachstum",
+        "arbeit"
+      ]
+    },
+    {
+      "titel": "Zähler in der Mitarbeiterinnen-Ansicht",
+      "text": "Zähler und Kennzahlen zählen in der Mitarbeiterinnen-Ansicht alles, auch was diese Ansicht nicht sehen darf.",
+      "marke": "Ansichten",
+      "stufe": "normal",
+      "bereiche": [
+        "plattform"
+      ]
+    },
+    {
+      "titel": "Begrüßung in der Mitarbeiterinnen-Ansicht",
+      "text": "Die Übersicht grüßt auch in der Mitarbeiterinnen-Ansicht mit „Nele“.",
+      "marke": "Ansichten",
+      "stufe": "info",
+      "bereiche": [
+        "arbeit",
+        "plattform"
+      ]
+    }
+  ],
+  "verlauf": [
+    {
+      "datum": "2026-12-18",
+      "text": "Bauplan nach Bereichen und Statusdatei für den Entwicklerbereich angelegt"
+    },
+    {
+      "datum": "2026-12-18",
+      "text": "Maßnahmenpalette im Prototyp umgesetzt, vier Zweige zusammengeführt, live auf Vercel (797a0ce)"
+    },
+    {
+      "datum": "2026-12-18",
+      "text": "Website-Entwurf: Wertrechner mit Spanne, Einwilligung, Standortseiten, Suchauftrag, Termin, Marktbericht"
+    },
+    {
+      "datum": "2026-12-18",
+      "text": "Maßnahmenpalette aus dem Kundentermin für Website und Portal erstellt"
+    },
+    {
+      "datum": "2026-12-17",
+      "text": "Titelbilder für Objekte und KI-Hilfen im Exposé-Studio"
+    },
+    {
+      "datum": "2026-12-17",
+      "text": "Runde 6: zehn Funktionen nach Auswahl von Fast, persönliche Texte, Dringendes rot und oben"
+    },
+    {
+      "datum": "2026-12-17",
+      "text": "Runde 5: zehn Funktionen und zehn Automationen im Demo-Modus, installierbare Webapp, Wetter vom DWD"
+    },
+    {
+      "datum": "2026-12-16",
+      "text": "Vite-App mit echten Karten, OSM-Infrastruktur und Wertermittlung, Auslieferung über Vercel"
+    },
+    {
+      "datum": "2026-12-16",
+      "text": "Bauplan und klickbarer Prototyp des Maklerportals"
+    }
+  ],
+  "stufen": [
+    {
+      "id": "S0",
+      "name": "Website und Kernstrecke",
+      "zeitraum": "Januar 2027",
+      "stunden": 35,
+      "status": "offen"
+    },
+    {
+      "id": "S1",
+      "name": "Echte Daten lesend",
+      "zeitraum": "Februar 2027",
+      "stunden": 45,
+      "status": "offen"
+    },
+    {
+      "id": "S2",
+      "name": "Alltag entlasten",
+      "zeitraum": "März 2027",
+      "stunden": 50,
+      "status": "offen"
+    },
+    {
+      "id": "S3",
+      "name": "Assistentin und Telefonie",
+      "zeitraum": "ab April 2027",
+      "stunden": 50,
+      "status": "offen"
+    },
+    {
+      "id": "S4",
+      "name": "Büro und Fachliches",
+      "zeitraum": "ab Mai 2027",
+      "stunden": 30,
+      "status": "offen"
+    }
+  ]
+}

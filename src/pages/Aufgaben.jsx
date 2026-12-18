@@ -3,6 +3,8 @@ import { useStore, kontakt, objekt, uid, jetzt } from '../store.jsx';
 import { Btn, Field, Input, Select, Area, Check, Modal, Confirm, Tabs, Seg, Tag, PageHead, tagLabel } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
 import { dringlichkeit, istDringend, sortiereAufgaben } from '../lib/aufgaben.js';
+import { uhrBis } from '../lib/anfragen.js';
+import { UhrChip } from './Anfragen.jsx';
 
 const TYP = { bauamt: 'Behörde', mail: 'Mail', call: 'Anruf', pruefen: 'Prüfen', allgemein: 'Allgemein' };
 
@@ -30,7 +32,7 @@ export default function Aufgaben() {
               <input type="checkbox" checked={t.erledigt} onClick={(e) => e.stopPropagation()} onChange={() => { upd((n) => { const x = n.tasks.find((y) => y.id === t.id); x.erledigt = !x.erledigt; x.log.unshift({ t: jetzt(), who: 'Nele', text: x.erledigt ? 'Erledigt' : 'Wieder geöffnet' }); }); if (!t.erledigt) toast('Erledigt', { label: 'Rückgängig', fn: () => upd((n) => { n.tasks.find((y) => y.id === t.id).erledigt = false; }) }); }} aria-label="erledigt" />
               <div className="grow">
                 <div className="t" style={t.erledigt ? { textDecoration: 'line-through', color: 'var(--ink-3)' } : null}>{t.titel}</div>
-                <div className="small muted row" style={{ gap: 6 }}><span style={{ color: t.faellig < h && !t.erledigt ? 'var(--rot)' : undefined }}>{t.faellig === h ? 'heute' : tagLabel(t.faellig)}</span>{t.objektId && <span>· {t.objektId}</span>}<span>· {t.schritte.filter((x) => x.d).length}/{t.schritte.length}</span></div>
+                <div className="small muted row" style={{ gap: 6 }}><span style={{ color: t.faellig < h && !t.erledigt ? 'var(--rot)' : undefined }}>{t.faellig === h ? 'heute' : tagLabel(t.faellig)}</span>{t.objektId && <span>· {t.objektId}</span>}<span>· {t.schritte.filter((x) => x.d).length}/{t.schritte.length}</span></div>{t.antwortBis && !t.erledigt && <UhrChip uhr={uhrBis(t.antwortBis)} />}
               </div>
               <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}>
                 {d && <span className="flagtag">⚑ {d === 'überfällig' ? 'Überfällig' : 'Dringend'}</span>}

@@ -3,15 +3,19 @@
 // Alle Namen, Nummern und Adressen sind erfunden.
 import { heute, addTage } from './seed.js';
 import { AUTOMATIONEN, neuFormulieren } from './lib/automationen.js';
+import { ergaenzeLead } from './seedLead.js';
 
 export const EXTRAS_VERSION = 3;
 
 export function ergaenze(s) {
-  if (!s || s.extras >= EXTRAS_VERSION) return s;
-  if (!(s.extras >= 1)) stufe1(s);
-  if (!(s.extras >= 2)) stufe2(s);
-  if (!(s.extras >= 3)) stufe3(s);
-  s.extras = EXTRAS_VERSION;
+  if (!s) return s;
+  if (!(s.extras >= EXTRAS_VERSION)) {
+    if (!(s.extras >= 1)) stufe1(s);
+    if (!(s.extras >= 2)) stufe2(s);
+    if (!(s.extras >= 3)) stufe3(s);
+    s.extras = EXTRAS_VERSION;
+  }
+  ergaenzeLead(s); // Website-Anfragen, Herkunft je Auftrag, Erfolgs-Cockpit (eigene Version)
   return s;
 }
 

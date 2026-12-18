@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useStore, kontakt, objekt, jetzt, uid } from '../store.jsx';
-import { Btn, PageHead, Tag, Tabs, Area, Check, Seg } from '../ui.jsx';
+import { Btn, PageHead, Tag, Tabs, Area, Check, Seg, Input } from '../ui.jsx';
 import { AUTOMATIONEN, vorschlaege, morgenbriefing } from '../lib/automationen.js';
 import { heute } from '../seed.js';
+import { FassungZeile } from './Textbausteine.jsx';
+import { WochenberichtUebersicht } from './Wochenbericht.jsx';
 
 // Freigaben: alles, was die Automationen vorbereitet haben, wartet hier. Ohne Freigabe geht nichts nach außen.
 export default function Automationen() {
@@ -11,7 +13,7 @@ export default function Automationen() {
   return (
     <div className="page">
       <PageHead title="Freigaben und Automationen" sub="Die Automationen bereiten Nachrichten und Aufgaben vor. Nach außen geht nur, was Nele freigibt; im Prototyp wird der Versand simuliert." />
-      <Tabs value={tab} onChange={(t) => go('freigaben', t === 'regeln' ? 'regeln' : null)} tabs={[['freigaben', `Zur Freigabe (${s.entwuerfe.filter((e) => e.status === 'offen').length})`], ['regeln', 'Automationen (10)']]} />
+      <Tabs value={tab} onChange={(t) => go('freigaben', t === 'regeln' ? 'regeln' : null)} tabs={[['freigaben', `Zur Freigabe (${s.entwuerfe.filter((e) => e.status === 'offen').length})`], ['regeln', `Automationen (${AUTOMATIONEN.length})`]]} />
       {tab === 'freigaben' ? <Freigaben /> : <Regeln />}
     </div>
   );
@@ -54,12 +56,16 @@ function Entwurf({ e }) {
   return (
     <div className="card col" style={{ gap: 8 }}>
       <div className="row wrap" style={{ gap: 6 }}>
-        <Tag c="grau">{auto?.name || (e.auto === 'expose' ? 'Exposé-Studio' : e.auto)}</Tag>{e.typ === 'aufgabe' ? <Tag c="gelb">Aufgabe</Tag> : <Tag>{e.kanal}</Tag>}
+        <Tag c="grau">{auto?.name || ({ expose: 'Exposé-Studio', wiedervorlage: 'Wiedervorlage Eigentümer' }[e.auto] || e.auto)}</Tag>{e.typ === 'aufgabe' ? <Tag c="gelb">Aufgabe</Tag> : <Tag>{e.kanal}</Tag>}
+        {e.autoVersand && e.status === 'offen' && <Tag c="gruen">geht automatisch{e.sendeAb ? ' ' + new Date(e.sendeAb).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''} (Simulation)</Tag>}
+        {e.automatisch && <Tag c="gruen">automatisch gesendet</Tag>}
         {c && <button className="linkbtn" style={{ margin: 0 }} onClick={() => go('kontakte', c.id)}>an {c.name}</button>}
         {o && <button className="linkbtn" style={{ margin: 0 }} onClick={() => go('objekte', o.id)}>{o.id}</button>}
         <span className="grow" /><span className="tiny muted">{e.status === 'freigegeben' ? 'freigegeben ' + e.freigegeben : 'erstellt ' + e.erstellt}</span>
       </div>
       <b>{e.betreff}</b>
+      <FassungZeile e={e} onText={setText} />
+      {e.anhang && <div className="tiny muted">📎 Anhang: {e.anhang} (wird beim Versand erzeugt, Simulation)</div>}
       {e.status === 'offen' ? <Area rows={Math.min(12, text.split('\n').length + 1)} value={text} onChange={setText} /> : <div className="small" style={{ whiteSpace: 'pre-line' }}>{e.text}</div>}
       {e.status === 'offen' && <div className="row wrap">
         <Btn p onClick={() => { freigeben(e.id, text); toast(e.typ === 'aufgabe' ? 'Aufgabe angelegt' : `Freigegeben: ${e.kanal} an ${c?.name} (Versand simuliert)`); }}>{e.typ === 'aufgabe' ? 'Als Aufgabe anlegen' : 'Freigeben und senden'}</Btn>
@@ -106,6 +112,8 @@ function Regeln() {
               <Check checked={st.an} onChange={(v) => upd((n) => { const x = n.autos.find((y) => y.key === a.key); if (x) x.an = v; })}>an</Check>
               <Btn sm onClick={jetztAusfuehren} disabled={!st.an}>Jetzt ausführen</Btn>
             </div>
+ {a.key === 'bericht' && <WochenberichtUebersicht />}
+            {a.key === 'bewertung' && <div className="row small" style={{ marginTop: 8, gap: 8 }}><span>Entwurf</span><Input type="number" min={0} style={{ width: 70 }} value={s.settings.bewertungNachTagen ?? 7} onChange={(v) => upd((n) => { n.settings.bewertungNachTagen = Math.max(0, Number(v) || 0); })} /><span>Tage nach dem Notartermin, einmal je Partei</span></div>}
             {a.key === 'briefing' && <div className="note small" style={{ marginTop: 8, whiteSpace: 'pre-line' }}>{morgenbriefing(s, h).join('\n')}</div>}
             {a.key === 'dokumente' && (s.dokEingang || []).slice(0, 4).map((d, i) => <div key={i} className="tiny muted">{d.t} · {d.name} → {d.typ}{d.objektId ? ' · ' + d.objektId : ''}{d.sensibel ? ' · sensibel' : ''}</div>)}
           </div>);

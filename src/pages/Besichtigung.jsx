@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { useStore, kontakt, objekt, jetzt, uid } from '../store.jsx';
+import { useStore, kontakt, objekt, jetzt, uid, neuerEntwurf } from '../store.jsx';
 import { Btn, PageHead, Tag, Seg, tagLabel } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
 import { scoreInteressent } from '../lib/extras.js';
 import { besichtigungsBericht } from '../lib/texte.js';
+import { besichtigungUebernahme } from '../lib/unterlagen.js';
 
 const CHECKLISTE = ['Licht an, lüften, Heizung warm', 'Exposés, Grundrisse und Energieausweis dabei', 'Energieausweis gezeigt (Pflicht nach § 87 GEG)', 'Provision und Widerrufsbelehrung angesprochen', 'Anwesenheit erfasst (Datenschutzhinweis gegeben)', 'Fenster, Türen und Licht zum Schluss geprüft'];
 
@@ -35,17 +36,24 @@ function Modus({ e }) {
   const ent = s.besichtigungsEntwurf?.[e.id] || { check: [], personen: (e.teilnehmer || []).map((cid) => ({ contactId: cid, da: false, interesse: 0, notiz: '' })) };
   const setE = (fn) => upd((n) => { n.besichtigungsEntwurf ||= {}; const x = n.besichtigungsEntwurf[e.id] ||= structuredClone(ent); fn(x); });
   const [gast, setGast] = useState('');
+  const [gastKontakt, setGastKontakt] = useState('');
   if (fertig) return <Protokoll p={fertig} e={e} o={o} />;
   const abschliessen = () => {
-    const p = { id: uid('bp'), eventId: e.id, objektId: e.objektId, datum: e.tag, start: e.start, check: ent.check, personen: ent.personen, erstellt: jetzt() };
+    const p = { id: uid('bp'), eventId: e.id, objektId: e.objektId, datum: e.tag, start: e.start, check: ent.check, personen: structuredClone(ent.personen), erstellt: jetzt() };
+    // P8: Teilnehmer als Interessenten übernehmen, je Person „Unterlagen nach der Besichtigung“ als Entwurf
+    const ueb = besichtigungUebernahme(s, p, { uid, h: heute() });
+    for (const k of ueb.neueKontakte) p.personen[k.besuchIndex].contactId = k.c.id;
     upd((n) => {
+      n.contacts.push(...ueb.neueKontakte.map((k) => k.c));
+      const obj = n.objects.find((x) => x.id === e.objektId); if (obj) obj.beteiligte.push(...ueb.beteiligungen);
+      for (const x of ueb.entwuerfe) neuerEntwurf(n, x);
       n.besichtigungsProtokolle.unshift(p);
       const ob = n.objects.find((x) => x.id === e.objektId); if (ob) ob.besichtigungen += p.personen.filter((x) => x.da).length;
       for (const x of p.personen.filter((y) => y.da && y.contactId)) { const c = n.contacts.find((y) => y.id === x.contactId); if (c && c.typ !== 'Käufer') c.status = 'Besichtigt'; }
       delete n.besichtigungsEntwurf[e.id];
     });
     log(`Besichtigungsprotokoll ${e.titel}: ${p.personen.filter((x) => x.da).length} Besucher`, ['besichtigung', e.id]);
-    toast('Protokoll erstellt; Feedbackfragen kommen zwei Stunden nach dem Termin als Entwurf');
+    toast(`Protokoll erstellt; ${ueb.beteiligungen.length} als Interessenten am Objekt${ueb.neueKontakte.length ? ` (${ueb.neueKontakte.length} neu angelegt)` : ''}, ${ueb.entwuerfe.length} Entwürfe „Unterlagen nach der Besichtigung“ unter Freigaben`, ueb.entwuerfe.length ? { label: 'Freigaben', fn: () => go('freigaben') } : undefined);
   };
   const da = ent.personen.filter((x) => x.da).length;
   return (
@@ -58,7 +66,8 @@ function Modus({ e }) {
       </div>
       <div className="card"><div className="row sp"><h2 style={{ margin: 0 }}>Interessenten</h2><span className="small muted">{da} von {ent.personen.length} da</span></div>
         {ent.personen.map((p, i) => <Person key={i} p={p} set={(fn) => setE((x) => fn(x.personen[i]))} />)}
-        <div className="row" style={{ marginTop: 10 }}><input className="in" value={gast} onChange={(ev) => setGast(ev.target.value)} placeholder="Weitere Person (Name)" /><Btn disabled={!gast} onClick={() => { setE((x) => { x.personen.push({ name: gast, da: true, interesse: 0, notiz: '' }); }); setGast(''); }}>+</Btn></div>
+        <div className="row wrap" style={{ marginTop: 10 }}><input className="in" style={{ flex: '1 1 160px' }} value={gast} onChange={(ev) => setGast(ev.target.value)} placeholder="Weitere Person (Name)" /><input className="in" style={{ flex: '1 1 160px' }} value={gastKontakt} onChange={(ev) => setGastKontakt(ev.target.value)} placeholder="Mail oder Telefon (optional)" /><Btn disabled={!gast} onClick={() => { setE((x) => { x.personen.push({ name: gast, kontakt: gastKontakt.trim(), da: true, interesse: 0, notiz: '' }); }); setGast(''); setGastKontakt(''); }}>+</Btn></div>
+        <div className="tiny muted" style={{ marginTop: 4 }}>Beim Abschluss werden alle Anwesenden Interessenten am Objekt; neue Personen bekommen einen Kontakt.</div>
       </div>
       <Btn p onClick={abschliessen} disabled={!da}>Besichtigung abschließen und Protokoll erstellen</Btn>
     </div>

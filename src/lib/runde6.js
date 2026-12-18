@@ -77,7 +77,7 @@ export function pipeline(s, h) {
   const tagImJahr = tageZwischen(`${jahr}-01-01`, h) + 1;
   const soll = ziel.provision * (tagImJahr / 365);
   const herkunft = {};
-  for (const o of s.objects) { const k = o.herkunft || 'unbekannt'; (herkunft[k] ||= { objekte: 0, abschluesse: 0 }).objekte++; if (['Notar', 'Verkauft'].includes(o.status)) herkunft[k].abschluesse++; }
+  for (const o of s.objects) { const k = o.quelle || o.herkunft || 'unbekannt'; (herkunft[k] ||= { objekte: 0, abschluesse: 0 }).objekte++; if (['Notar', 'Verkauft'].includes(o.status)) herkunft[k].abschluesse++; }
   const dauer = PHASEN.slice(0, -1).map((p) => {
     const werte = [];
     for (const o of s.objects) { const ph = o.phasen || []; const i = ph.findIndex((x) => x.phase === p); if (i >= 0 && ph[i + 1]) werte.push(tageZwischen(ph[i].ab, ph[i + 1].ab)); }
@@ -102,9 +102,9 @@ export function steuerExport(rechnungen) {
 
 // Datenschutz: Löschvorschläge und Auskunft nach Art. 15 DSGVO
 export const FRIST_INTERESSENT_TAGE = 730; // Vorschlag: zwei Jahre ohne Kontakt
-export function loeschVorschlaege(s, h) {
+export function loeschVorschlaege(s, h, tage = FRIST_INTERESSENT_TAGE) {
   const beteiligt = new Set(s.objects.flatMap((o) => (o.beteiligte || []).flatMap((b) => (b.ref.startsWith('p') ? (s.parties.find((p) => p.id === b.ref)?.members || []).map((m) => m.contactId) : [b.ref]))));
-  return s.contacts.filter((c) => ['Interessent', 'Suchkunde'].includes(c.typ) && !beteiligt.has(c.id) && c.letzterKontakt && tageZwischen(c.letzterKontakt, h) > FRIST_INTERESSENT_TAGE && !s.suchprofile.some((p) => p.contactId === c.id && p.aktiv))
+  return s.contacts.filter((c) => ['Interessent', 'Suchkunde'].includes(c.typ) && !beteiligt.has(c.id) && c.letzterKontakt && tageZwischen(c.letzterKontakt, h) > tage && !s.suchprofile.some((p) => p.contactId === c.id && p.aktiv))
     .map((c) => ({ c, tage: tageZwischen(c.letzterKontakt, h), gwg: c.gwg === 'geprüft' }));
 }
 export function auskunft(s, cid) {
