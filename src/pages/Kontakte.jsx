@@ -3,6 +3,7 @@ import { useStore, kontakt, uid, parteienVonKontakt, objekteVonKontakt } from '.
 import { scoreInteressent } from '../lib/extras.js';
 import { Btn, Field, Input, Select, Area, Check, Modal, Confirm, Tabs, Seg, Tag, PageHead, initials } from '../ui.jsx';
 import { person, anrede, ANREDEN, ANSPRACHEN, NAEHE } from '../lib/texte.js';
+import { GLUECK_MODI, glueckwunschModus } from '../lib/nachfassen.js';
 import { neuFormulieren } from '../lib/automationen.js';
 import { heute } from '../seed.js';
 
@@ -172,9 +173,10 @@ function Ansprache({ c }) {
         <Field label="Vorname"><Input value={c.vorname ?? p.vorname} onChange={setz('vorname')} /></Field>
         <Field label="Nachname"><Input value={c.nachname ?? p.nachname} onChange={setz('nachname')} /></Field>
       </div>
-      <div className="g2">
+      <div className="g3">
         <Field label="Ansprache"><Select value={c.ansprache || 'sie'} onChange={setz('ansprache')} options={ANSPRACHEN} /></Field>
         <Field label="Wie gut kennt Nele den Kontakt?"><Select value={c.naehe || 'neu'} onChange={setz('naehe')} options={NAEHE} /></Field>
+        <Field label="Glückwünsche und Erinnerungen" hint="Geburtstag, Kauf-Jubiläum, Terminerinnerung 24 Std. vorher"><Select value={glueckwunschModus(c)} onChange={setz('glueckwunsch')} options={GLUECK_MODI} /></Field>
       </div>
       <div className="g4">
         <Field label="Partner/in (Vorname)"><Input value={pers.partner || ''} onChange={setP('partner')} /></Field>
@@ -182,7 +184,11 @@ function Ansprache({ c }) {
         <Field label="Kinder"><Input value={pers.kinder || ''} onChange={setP('kinder')} placeholder="z. B. zwei, Ida und Paul" /></Field>
         <Field label="Interessen, Gesprächsthemen"><Input value={pers.interessen || ''} onChange={setP('interessen')} placeholder="z. B. segelt, Hund, Garten" /></Field>
       </div>
-      <div className="tiny muted">Die Assistentin nutzt das nur für Texte an diesen Kontakt, nie für andere.</div>
+      <div className="g2">
+        <Field label="Beruf"><Input value={c.beruf || ''} onChange={setz('beruf')} placeholder="z. B. Ärztin, Lehrer" /></Field>
+        <Field label="Geburtstag"><Input type="date" value={c.geburtstag || ''} onChange={setz('geburtstag')} /></Field>
+      </div>
+      <div className="tiny muted">Die Assistentin nutzt das nur für Texte an diesen Kontakt, nie für andere. Änderungen per Chat („wir sind jetzt per Du“) speichert sie erst nach Rückfrage.</div>
     </div>
   );
 }
