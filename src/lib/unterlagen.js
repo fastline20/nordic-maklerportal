@@ -83,7 +83,7 @@ export function auftraggeber(s, o) {
   else if (personen.length === 1) art = 'Einzelperson';
   const hinweise = [];
   if (art === 'Erbengemeinschaft') hinweise.push(`Erbengemeinschaft: Alle ${personen.length} Miterben müssen unterschreiben; verkauft wird nur gemeinsam. Erbschein und Grundbuchberichtigung im Blick behalten.`);
-  if (art === 'Ehepaar') hinweise.push('Ehepaar: Beide Eheleute unterschreiben, auch wenn nur einer im Grundbuch steht (Zustimmung nach § 1365 BGB vorsorglich mitnehmen).');
+  if (art === 'Ehepaar') hinweise.push('Ehepaar: Beide Eheleute unterschreiben.');
   if (art === 'Miteigentümer') hinweise.push(`${personen.length} Miteigentümer: Alle unterschreiben.`);
   if (art === 'Vertretung') hinweise.push(`Vertretung: ${personen[0].name} unterschreibt für ${vertretung.fuer || 'die Eigentümerin oder den Eigentümer'} (${vertretung.art}). Vollmacht im Original zeigen lassen und Kopie zur Akte nehmen.`);
   if (art === 'keiner') hinweise.push('Am Objekt ist noch kein Eigentümer erfasst. Bitte erst unter „Beteiligte“ eintragen.');
@@ -211,7 +211,7 @@ export function dokument(d, { variante = 'papier' } = {}) {
         { h: '6. Laufzeit', text: `Der Auftrag läuft ${w.laufzeit || '[Laufzeit]'} ab Unterzeichnung und ist danach monatlich kündbar.` },
         { h: '7. Mitwirkung', text: `${P('Der Auftraggeber stellt', 'Die Auftraggeber stellen')} die für den Verkauf nötigen Unterlagen bereit oder ${P('erteilt', 'erteilen')} dem Makler dafür eine gesonderte Vollmacht. Bekannte Mängel und Belastungen ${P('teilt er', 'teilen sie')} offen mit.` },
         { h: '8. Form und Widerruf', text: 'Der Vertrag bedarf der Textform (§ 656a BGB). Verbraucher erhalten eine Widerrufsbelehrung als Anlage; auf ausdrücklichen Wunsch beginnt der Makler vor Ablauf der Widerrufsfrist.' },
-        ...(ag.hinweise.length && ag.art !== 'Einzelperson' ? [{ h: 'Hinweis zu den Auftraggebern', text: ag.hinweise.filter((x) => !/Bitte erst/.test(x))[0] || '' }] : [])
+        ...(ag.art === 'Erbengemeinschaft' ? [{ h: 'Erbengemeinschaft', text: 'Der Auftrag wird von allen Miterben gemeinsam erteilt; jede Erklärung gegenüber Kaufinteressenten erfolgt nur mit Zustimmung aller.' }] : [])
       ],
       ortDatum, unterschriften: [...sig, { rolle: 'Makler', name: `${F.maklerin}, ${F.name}` }], fuss
     };
@@ -285,7 +285,7 @@ export function unterlagenMailText({ c, o, vorlage, mehrere = false }) {
   return brief(c, [
     `wie besprochen schicke ich ${f.v('Ihnen', 'dir', 'euch')} ${was} für ${sein} in ${o.ort}. ${zweck}`,
     `Das Dokument hängt als PDF an. ${f.v('Sie können', 'Du kannst', 'Ihr könnt')} es ausdrucken, unterschreiben und mir ein Foto oder einen Scan zurückschicken. Oder ${f.v('Sie unterschreiben', 'du unterschreibst', 'ihr unterschreibt')} beim nächsten Treffen direkt bei mir auf dem Tablet.`,
-    mehrere ? `Ich schicke es an alle, die unterschreiben müssen, jeweils einzeln.` : '',
+    mehrere ? `Die gleiche Mail geht auch an alle anderen, die mit unterschreiben.` : '',
     `Wenn Fragen aufkommen, ${f.v('rufen Sie mich', 'ruf mich', 'ruft mich')} gern an.`
   ]);
 }
@@ -303,7 +303,7 @@ export function nachBesichtigungText({ c, o, unterlagen = [], datum, h }) {
   const wannWar = datum === h ? 'heute' : 'neulich';
   const liste = unterlagen.map((x) => '• ' + x).join('\n');
   return brief(c, [
-    `danke, dass ${f.v('Sie', 'du', 'ihr')} ${wannWar} bei der Besichtigung ${dasObjekt(o).replace(/^das /, 'vom ').replace(/^die /, 'von der ')} in ${o.ort} ${f.v('waren', 'warst', 'wart')}. Wie versprochen ${f.v('bekommen Sie', 'bekommst du', 'bekommt ihr')} hier die Unterlagen zum Nachlesen:`,
+    `danke, dass ${f.v('Sie', 'du', 'ihr')} ${wannWar} bei der Besichtigung in ${o.ort} ${f.v('waren', 'warst', 'wart')}. Wie versprochen ${f.v('bekommen Sie', 'bekommst du', 'bekommt ihr')} hier die Unterlagen ${dasObjekt(o).replace(/^das /, 'zum ').replace(/^die /, 'zur ')} zum Nachlesen:`,
     liste,
     `So ${f.v('können Sie', 'kannst du', 'könnt ihr')} alles in Ruhe zu Hause durchgehen, auch mit der Bank. ${f.v('Wenn Sie Fragen haben oder ein zweites Mal kommen möchten, melden Sie sich gern.', 'Wenn du Fragen hast oder ein zweites Mal kommen möchtest, melde dich gern.', 'Wenn ihr Fragen habt oder ein zweites Mal kommen möchtet, meldet euch gern.')}`
   ]);

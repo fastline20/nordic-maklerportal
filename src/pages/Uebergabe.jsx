@@ -84,7 +84,7 @@ function Protokoll({ o }) {
     <div className="page bmodus uebergabe">
       <button className="mback noprint" style={{ display: 'inline-flex' }} onClick={() => go('uebergabe')}>‹ Übergaben</button>
       <div className="row sp wrap"><div><div className="small muted">Übergabeprotokoll · {new Date(u.datum + 'T12:00').toLocaleDateString('de-DE')}</div><h1>{o.titel}</h1><div className="small">{o.id} · {o.adresse}</div><div className="small">Verkäufer: {nameV} · Käufer: {nameK}</div></div>
-        <div className="row noprint">{zu && <Tag c="gruen">abgeschlossen {u.abgeschlossen}</Tag>}<Btn onClick={() => window.print()}>Drucken / PDF</Btn></div></div>
+        <div className="row noprint">{zu && <Tag c="gruen">abgeschlossen {u.abgeschlossen}</Tag>}<Btn onClick={() => window.print()}>Drucken / PDF</Btn><Btn onClick={() => go('unterlagen', o.id, 'uebergabe')}>Papiervordruck</Btn></div></div>
 
       <div className="card"><h2>Zählerstände</h2>
         {u.zaehler.map((z, i) => <div key={i} className="uzeile">

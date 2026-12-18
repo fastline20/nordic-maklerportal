@@ -80,8 +80,9 @@ function Neu({ onClose }) {
 function Kundenseite({ sg }) {
   const { s, upd, go, toast } = useStore();
   const o = objekt(s, sg.objektId), c = kontakt(s, sg.an);
-  const text = dokumentText(sg.dokument, { o, c, s });
-  const verbraucher = DOKUMENTE[sg.dokument].verbraucherWiderruf && !['Partner'].includes(c.typ);
+  // Aus „Unterlagen“ vorausgefüllte Dokumente bringen ihren Text mit (vorlageText)
+  const text = sg.vorlageText || dokumentText(sg.dokument, { o, c, s });
+  const verbraucher = DOKUMENTE[sg.dokument]?.verbraucherWiderruf && !['Partner'].includes(c.typ);
   const [schritt, setSchritt] = useState(sg.codeBestaetigt ? 2 : 0);
   const [code, setCode] = useState('');
   const [versuche, setVersuche] = useState(0);
