@@ -3,6 +3,7 @@ import { useStore, kontakt, objekt, uid, jetzt } from '../store.jsx';
 import { Btn, Field, Input, Modal, Seg, Tag, PageHead, Check, eur } from '../ui.jsx';
 import { passung, treffer } from '../lib/match.js';
 import { suchkundenText } from '../lib/texte.js';
+import { sammelEmpfaenger, kanalFuer } from '../lib/einwilligung.js';
 
 const ARTEN = ['Einfamilienhaus', 'Doppelhaushälfte', 'Reihenendhaus', 'Reihenmittelhaus', 'Etagenwohnung', 'Grundstück'];
 const ORTE = ['Kiel', 'Eckernförde', 'Rendsburg', 'Gettorf'];
@@ -11,6 +12,7 @@ export default function Suchkunden() {
   const { s, upd, go, route, toast, log } = useStore();
   const [ansicht, setAnsicht] = useState(objekt(s, route.id) ? 'objekt' : 'kunden');
   const [edit, setEdit] = useState(null);
+  const [sammel, setSammel] = useState(false);
   const objId = objekt(s, route.id) ? route.id : 'NI-1042';
   const o = objekt(s, objId);
   const senden = (c, ob) => {
@@ -51,14 +53,15 @@ export default function Suchkunden() {
             <table className="t"><thead><tr><th>Suchkunde</th><th>Passung</th><th>Gründe</th><th></th></tr></thead><tbody>
               {s.suchprofile.map((p) => ({ p, c: kontakt(s, p.contactId), pa: passung(p, o) })).filter((x) => x.pa).sort((a, b) => b.pa.punkte - a.pa.punkte).map(({ p, c, pa }) => (
                 <tr key={p.id}><td>{c?.name}</td><td><div className="progress" style={{ width: 90 }}><div style={{ width: pa.punkte + '%' }} /></div><span className="small">{pa.punkte} %</span></td><td>{pa.gruende.map(([g, ok]) => <Tag key={g} c={ok ? 'gruen' : ok === null ? 'gelb' : 'rot'}>{g}</Tag>)}</td>
-                  <td>{angeboten(c.id, o.id) ? <Tag c="grau">angeboten</Tag> : <Btn sm disabled={pa.punkte < 40 || !p.aktiv} onClick={() => senden(c, o)}>Angebot senden</Btn>}</td></tr>
+                  <td>{angeboten(c.id, o.id) ? <Tag c="grau">angeboten</Tag> : !kanalFuer(c).ok ? <span title={kanalFuer(c).grund}><Tag c="grau">ohne Einwilligung</Tag></span> : <Btn sm disabled={pa.punkte < 40 || !p.aktiv} onClick={() => senden(c, o)}>Angebot senden</Btn>}</td></tr>
               ))}
             </tbody></table>
-            <Btn onClick={() => { const list = s.suchprofile.filter((p) => p.aktiv && passung(p, o)?.punkte >= 60 && !angeboten(p.contactId, o.id)); list.forEach((p) => senden(kontakt(s, p.contactId), o)); if (!list.length) toast('Keine weiteren passenden Suchkunden'); }}>Allen ab 60 % anbieten</Btn>
+            <div className="row wrap"><Btn p onClick={() => setSammel(true)}>An alle ab 60 % anbieten</Btn><span className="tiny muted">Nur Kontakte mit gültiger Einwilligung für Mail oder WhatsApp; ein gemeinsamer Freigabeschritt.</span></div>
           </>}
         </div>
       )}
       {edit && <ProfilForm p={edit} onClose={() => setEdit(null)} />}
+      {sammel && o && <Sammelversand o={o} onClose={() => setSammel(false)} />}
     </div>
   );
 }
@@ -74,6 +77,47 @@ function ProfilForm({ p, onClose }) {
       <Field label="Objektarten"><div className="row wrap">{ARTEN.map((a) => <Check key={a} checked={f.arten.includes(a)} onChange={() => tog('arten', a)}>{a}</Check>)}</div></Field>
       <Field label="Orte"><div className="row wrap">{ORTE.map((a) => <Check key={a} checked={f.orte.includes(a)} onChange={() => tog('orte', a)}>{a}</Check>)}</div></Field>
       <div className="g3"><Field label="Preis bis €"><Input type="number" value={f.preisMax} onChange={(v) => setF({ ...f, preisMax: v })} /></Field><Field label="Wohnfläche ab m²"><Input type="number" value={f.wfMin} onChange={(v) => setF({ ...f, wfMin: v })} /></Field><Field label="Zimmer ab"><Input type="number" value={f.zimmerMin} onChange={(v) => setF({ ...f, zimmerMin: v })} /></Field></div>
+    </Modal>
+  );
+}
+
+// Sammelversand „an alle ab 60 %“: nur mit gültiger Einwilligung, ein gemeinsamer Freigabeschritt
+function Sammelversand({ o, onClose }) {
+  const { s, upd, toast, log } = useStore();
+  const [wunsch, setWunsch] = useState('Mail');
+  const angeboten = (cid) => (s.angebote || []).includes(cid + ':' + o.id);
+  const kandidaten = s.suchprofile.filter((p) => p.aktiv).map((p) => ({ p, c: kontakt(s, p.contactId), pa: passung(p, o) }))
+    .filter((x) => x.c && x.pa && x.pa.punkte >= 60 && !angeboten(x.c.id)).sort((a, b) => b.pa.punkte - a.pa.punkte);
+  const liste = sammelEmpfaenger(kandidaten, wunsch);
+  const [aus, setAus] = useState([]);
+  const [zeige, setZeige] = useState(null);
+  const gehen = liste.filter((x) => x.ok && !aus.includes(x.c.id));
+  const text = (x) => suchkundenText({ c: x.c, o, profil: x.p });
+  const freigeben = () => {
+    upd((n) => {
+      for (const x of gehen) {
+        let th = n.threads.find((t) => t.contactId === x.c.id);
+        if (!th) { th = { id: uid('th'), contactId: x.c.id, ordner: 'Posteingang', ungelesen: false, objektId: o.id, nachrichten: [] }; n.threads.unshift(th); }
+        th.nachrichten.push({ id: uid('n'), kanal: x.kanal, dir: 'out', zeit: jetzt(), text: (x.kanal === 'Mail' ? `Passend zu Ihrer Suche: ${o.titel} in ${o.ort}\n\n` : '') + text(x), simuliert: true });
+        (n.angebote ||= []).push(x.c.id + ':' + o.id);
+      }
+    });
+    log(`Sammelversand ${o.id}: ${gehen.length} Angebote freigegeben (Versand simuliert)`, ['suchkunden', o.id]);
+    toast(`${gehen.length} Angebote gemeinsam freigegeben und gesendet (Simulation)`); onClose();
+  };
+  return (
+    <Modal wide title={`An alle ab 60 % anbieten: ${o.titel}`} onClose={onClose} footer={<><span className="tiny muted grow">Jede Nachricht ist persönlich formuliert (Anrede, Du/Sie). Versand simuliert.</span><Btn onClick={onClose}>Abbrechen</Btn><Btn p disabled={!gehen.length} onClick={freigeben}>{gehen.length} gemeinsam freigeben und senden</Btn></>}>
+      <div className="row wrap"><span className="small">Bevorzugter Kanal:</span><Seg value={wunsch} onChange={setWunsch} options={['Mail', 'WhatsApp']} /><span className="tiny muted">Ohne Einwilligung für diesen Kanal wird der andere genommen, wenn dafür eine vorliegt.</span></div>
+      <table className="t"><thead><tr><th></th><th>Suchkunde</th><th>Passung</th><th>Kanal</th><th>Einwilligung</th><th></th></tr></thead><tbody>
+        {liste.map((x) => <tr key={x.c.id} className={x.ok ? '' : 'km-aus'}>
+          <td><input type="checkbox" disabled={!x.ok} checked={x.ok && !aus.includes(x.c.id)} onChange={(e) => setAus(e.target.checked ? aus.filter((y) => y !== x.c.id) : [...aus, x.c.id])} aria-label={`${x.c.name} einschließen`} /></td>
+          <td><b>{x.c.name}</b></td><td className="mono">{x.pa.punkte} %</td><td>{x.ok ? <Tag>{x.kanal}</Tag> : '–'}</td>
+          <td className="small">{x.ok ? x.grund : <span>gesperrt: {x.grund}</span>}</td>
+          <td>{x.ok && <Btn sm ghost onClick={() => setZeige(zeige === x.c.id ? null : x.c.id)}>{zeige === x.c.id ? 'Text zu' : 'Text'}</Btn>}</td>
+        </tr>)}
+        {!liste.length && <tr><td colSpan={6} className="empty">Keine weiteren passenden Suchkunden ab 60 %.</td></tr>}
+      </tbody></table>
+      {zeige && <pre className="km-vorschau">{text(liste.find((x) => x.c.id === zeige))}</pre>}
     </Modal>
   );
 }
