@@ -102,9 +102,9 @@ export function steuerExport(rechnungen) {
 
 // Datenschutz: Löschvorschläge und Auskunft nach Art. 15 DSGVO
 export const FRIST_INTERESSENT_TAGE = 730; // Vorschlag: zwei Jahre ohne Kontakt
-export function loeschVorschlaege(s, h) {
+export function loeschVorschlaege(s, h, tage = FRIST_INTERESSENT_TAGE) {
   const beteiligt = new Set(s.objects.flatMap((o) => (o.beteiligte || []).flatMap((b) => (b.ref.startsWith('p') ? (s.parties.find((p) => p.id === b.ref)?.members || []).map((m) => m.contactId) : [b.ref]))));
-  return s.contacts.filter((c) => ['Interessent', 'Suchkunde'].includes(c.typ) && !beteiligt.has(c.id) && c.letzterKontakt && tageZwischen(c.letzterKontakt, h) > FRIST_INTERESSENT_TAGE && !s.suchprofile.some((p) => p.contactId === c.id && p.aktiv))
+  return s.contacts.filter((c) => ['Interessent', 'Suchkunde'].includes(c.typ) && !beteiligt.has(c.id) && c.letzterKontakt && tageZwischen(c.letzterKontakt, h) > tage && !s.suchprofile.some((p) => p.contactId === c.id && p.aktiv))
     .map((c) => ({ c, tage: tageZwischen(c.letzterKontakt, h), gwg: c.gwg === 'geprüft' }));
 }
 export function auskunft(s, cid) {
