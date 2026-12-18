@@ -368,3 +368,17 @@ export function finanzierungText({ c, o, kaufpreis, nebenkosten, ek, darlehen, j
     'Den Kontakt stelle ich her, sobald der Interessent eingewilligt hat. Danke Ihnen!'
   ]);
 }
+
+// ---- PropStack-Textbausteine (Du/Sie-Fassung) ----
+// Kontakt in einer bestimmten Fassung ansprechen, ohne den Kontakt selbst zu ändern
+export function mitFassung(c, fassung) {
+  if (!c || !fassung) return c;
+  if (fassung === 'du') return { ...c, ansprache: 'du' };
+  return { ...c, ansprache: c.ansprache === 'du' ? (c.naehe === 'neu' ? 'sie' : 'sie-vorname') : c.ansprache || 'sie' };
+}
+// Platzhalter eines Textbausteins füllen: {anrede} {gruss} {vorname} {nachname} {objekt} {ort} und eigene Werte
+export function fuelleBaustein(text = '', { c, o, kanal = 'Mail', werte = {} } = {}) {
+  const p = person(c);
+  const w = { anrede: anrede(c, { kanal }), gruss: gruss(c, { kanal }), vorname: p.vorname || p.nachname, nachname: p.nachname, objekt: o ? dasObjekt(o) : 'die Immobilie', ort: o?.ort || '', ...werte };
+  return text.replace(/\{(\w+)\}/g, (m, k) => (w[k] != null ? String(w[k]) : m));
+}

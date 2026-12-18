@@ -4,7 +4,8 @@ import { Btn, Field, Input, Select, Area, Modal, Seg, Tag, PageHead, initials, k
 import { ablegen } from '../lib/tresor.js';
 import { heute } from '../seed.js';
 import { freieFenster } from '../lib/dashboard.js';
-import { antwortText } from '../lib/texte.js';
+import { antwortText, fuelleBaustein, mitFassung } from '../lib/texte.js';
+import { fassungFuer, bausteinFuer, FASSUNGEN } from '../lib/bausteine.js';
 
 // Antwortentwurf: Anrede und Ton aus dem Kontakt, Zeiten aus dem echten Kalender
 function entwurf(s, th) {
@@ -26,6 +27,7 @@ export default function Kommunikation() {
     <div className="page">
       <PageHead title="Kommunikation" sub="WhatsApp, Mail, SMS und Telefon an einem Ort. Jede Nachricht hängt am Kontakt, an der Partei und am Objekt.">
         <Seg value={ordner} onChange={setOrdner} options={['Posteingang', 'Ungelesen', 'Nicht zugeordnet', 'Alle']} />
+        <Btn onClick={() => go('textbausteine')}>Textbausteine Du/Sie</Btn>
       </PageHead>
       <div className={'split' + (route.id ? ' sel' : '')} style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 330px) 1fr', gap: 16, alignItems: 'start' }}>
         <div className="card pad0 list">
@@ -48,6 +50,7 @@ function Verlauf({ th }) {
   const [kanal, setKanal] = useState(th.nachrichten.filter((n) => n.dir === 'in').at(-1)?.kanal === 'Mail' ? 'Mail' : 'WhatsApp');
   const [text, setText] = useState('');
   const [anh, setAnh] = useState([]);
+  const [bs, setBs] = useState(null); // gewählter PropStack-Baustein { anlass, fassung }
   const [zuordnen, setZuordnen] = useState(false);
   const fileRef = useRef(); const ende = useRef();
   useEffect(() => { ende.current?.scrollIntoView({ block: 'nearest' }); }, [th.nachrichten.length]);
@@ -67,7 +70,7 @@ function Verlauf({ th }) {
     if (!text.trim() && !anh.length) return;
     upd((n) => { const t = n.threads.find((x) => x.id === th.id); t.nachrichten.push({ id: uid('n'), kanal, dir: 'out', zeit: jetzt(), text, dateien: anh }); });
     log(`${kanal} an ${c?.name || th.nummer} gesendet (simuliert)`, ['kommunikation', th.id]);
-    setText(''); setAnh([]); toast(`${kanal} gesendet (im Prototyp simuliert)`);
+    setText(''); setAnh([]); setBs(null); toast(`${kanal} gesendet (im Prototyp simuliert)`);
   };
   const aufgabe = (n0) => {
     const id = uid('t');
@@ -102,11 +105,15 @@ function Verlauf({ th }) {
       <div className="col" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
         <div className="row wrap">
           <Seg value={kanal} onChange={setKanal} options={['WhatsApp', 'Mail', 'SMS']} />
-          <Select value="" onChange={(v) => { const tp = s.templates.find((x) => x.id === v); if (tp) setText(tp.text.replace('{name}', c?.name || '')); }} options={[['', 'Textbaustein'], ...s.templates.map((x) => [x.id, x.name])]} style={{ width: 170 }} />
+          <Select value="" onChange={(v) => {
+            if (v.startsWith('ps:')) { const b = bausteinFuer(s.bausteine, v.slice(3)); const f = fassungFuer(c); if (b) { setText(fuelleBaustein(b[f].text, { c, o: objekt(s, th.objektId), kanal, werte: { link: s.settings.bewertungsLink } })); setBs({ anlass: b.anlass, fassung: f }); } return; }
+            const tp = s.templates.find((x) => x.id === v); if (tp) { setText(tp.text.replace('{name}', c?.name || '')); setBs(null); }
+          }} options={[['', 'Textbaustein'], ...(s.bausteine || []).map((x) => ['ps:' + x.anlass, x.name + ' (PropStack)']), ...s.templates.map((x) => [x.id, x.name])]} style={{ width: 190 }} />
           <Btn onClick={() => { setText(entwurf(s, th)); toast('Entwurf der Assistentin eingefügt, bitte prüfen'); }}>✦ Antwortentwurf</Btn>
           <Btn onClick={() => fileRef.current.click()}>📎 Anhang</Btn>
           <input ref={fileRef} type="file" multiple hidden onChange={(e) => { hochladen([...e.target.files]); e.target.value = ''; }} />
         </div>
+        {bs && (() => { const b = bausteinFuer(s.bausteine, bs.anlass); return b && <div className="km-fassung"><span>Fassung: <b>{bs.fassung === 'du' ? 'Du' : 'Sie'}</b> · PropStack-Baustein <span className="mono">{b[bs.fassung].id || 'noch ohne ID'}</span> ({b.name})</span><Seg value={bs.fassung} onChange={(f) => { setBs({ ...bs, fassung: f }); setText(fuelleBaustein(b[f].text, { c: mitFassung(c, f), o: objekt(s, th.objektId), kanal, werte: { link: s.settings.bewertungsLink } })); }} options={FASSUNGEN} /></div>; })()}
         <Area rows={3} value={text} onChange={setText} placeholder={`${kanal} an ${c?.name || th.nummer}`} />
         {anh.length > 0 && <div className="row wrap">{anh.map((fid) => { const f = s.files.find((x) => x.id === fid); return <Tag key={fid}>▤ {f?.name} · {kb(f?.groesse || 0)} <button className="btn sm ghost" onClick={() => setAnh(anh.filter((x) => x !== fid))}>✕</button></Tag>; })}</div>}
         <div className="row sp"><span className="tiny muted">Geht im Prototyp nicht hinaus. Anhänge liegen verschlüsselt und hängen an Kontakt und Objekt.</span><Btn p onClick={senden}>Senden</Btn></div>
