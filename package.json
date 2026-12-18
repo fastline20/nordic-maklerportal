@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/status-kopieren.mjs",
     "build": "vite build",
     "test": "node --test test/*.test.js"
   },

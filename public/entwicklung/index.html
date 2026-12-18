@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Entwicklerbereich · Nordic Maklerportal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="kopf">
+    <div class="kopf-innen">
+      <div class="marke">
+        <span class="logo" aria-label="FASTLINE">FAST<span class="rot">LINE</span></span>
+        <span class="bereich">Entwicklerbereich</span>
+        <span class="projekt" id="projekt"></span>
+      </div>
+      <div class="chips" id="chips" aria-label="Stand und Termine"></div>
+    </div>
+  </header>
+
+  <main class="raster" id="inhalt">
+    <section class="karte karte-org" aria-labelledby="t-org">
+      <div class="karte-kopf"><h2 id="t-org">Organigramm</h2><span class="unter">Klick auf einen Bereich zeigt die Einzelheiten</span></div>
+      <div id="org"><p class="leer">Lädt …</p></div>
+      <div class="legende" id="legende"></div>
+    </section>
+    <section class="karte" aria-labelledby="t-wartet">
+      <div class="karte-kopf"><h2 id="t-wartet">Wartet auf Fast</h2><span class="unter">nach Dringlichkeit</span></div>
+      <div id="wartet"></div>
+    </section>
+    <section class="karte" aria-labelledby="t-pruef">
+      <div class="karte-kopf"><h2 id="t-pruef">Zur Prüfung</h2><span class="unter">bevor es echt wird</span></div>
+      <div id="pruefung"></div>
+    </section>
+  </main>
+
+  <div class="schleier" id="schleier" hidden></div>
+  <aside class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="d-titel" hidden tabindex="-1"></aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
