@@ -101,10 +101,10 @@ test('Eigentümerbericht und Morgenbriefing haben Inhalt', () => {
   assert.equal(morgenbriefing(s, heute()).length, 5);
 });
 
-test('Automationen: zehn Regeln, keine Doppelten, Aufgaben ohne Empfänger', () => {
+test('Automationen: elf Regeln, keine Doppelten, Aufgaben ohne Empfänger', () => {
   const s = stand();
   const h = heute();
-  assert.equal(AUTOMATIONEN.length, 10);
+  assert.equal(AUTOMATIONEN.length, 11);
   for (const a of AUTOMATIONEN) {
     const v = vorschlaege(s, a.key, h, { erzwingen: true });
     for (const e of v) {

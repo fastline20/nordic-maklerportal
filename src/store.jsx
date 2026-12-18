@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { seed, heute } from './seed.js';
 import { ergaenze } from './seedExtras.js';
 import { vorschlaege, AUTOMATIONEN, morgenbriefing } from './lib/automationen.js';
+import { ergaenzeKomm } from './seedKomm.js';
+import { bausteinFelder } from './lib/bausteine.js';
+import { faelligeAutoVersand, jetztIso } from './lib/nachfassen.js';
 
 const KEY = 'nordic-portal-v3';
 const Ctx = createContext(null);
@@ -23,7 +26,7 @@ function parseHash() {
 }
 
 export function StoreProvider({ children }) {
-  const [s, setS] = useState(() => ergaenze(laden() || seed()));
+  const [s, setS] = useState(() => ergaenzeKomm(ergaenze(laden() || seed())));
   const [toasts, setToasts] = useState([]);
   const [route, setRoute] = useState(parseHash);
   const [modal, setModal] = useState(null);
@@ -40,7 +43,7 @@ export function StoreProvider({ children }) {
   }, []);
   const go = useCallback((page, id, sub) => { location.hash = '#/' + [page, id, sub].filter(Boolean).map(encodeURIComponent).join('/'); }, []);
   const log = useCallback((text, ref) => upd((n) => { n.aktivitaeten.unshift({ t: jetzt(), text, ref }); n.aktivitaeten = n.aktivitaeten.slice(0, 200); }), [upd]);
-  const reset = useCallback(() => { localStorage.removeItem(KEY); setS(ergaenze(seed())); toast('Musterdaten zurückgesetzt'); }, [toast]);
+  const reset = useCallback(() => { localStorage.removeItem(KEY); setS(ergaenzeKomm(ergaenze(seed()))); toast('Musterdaten zurückgesetzt'); }, [toast]);
 
   // Automationen: einmal am Tag je Regel beim Öffnen und alle 15 Minuten; Ergebnis sind Entwürfe zur Freigabe
   const automatikLauf = useCallback((nurKey, opt) => {
@@ -54,11 +57,13 @@ export function StoreProvider({ children }) {
           continue;
         }
         const v = vorschlaege(n, a.key, h, opt);
-        for (const e of v) n.entwuerfe.unshift({ ...e, id: uid('ew'), erstellt: jetzt(), status: 'offen' });
+        for (const e of v) n.entwuerfe.unshift({ ...bausteinFelder(n, e), ...e, id: uid('ew'), erstellt: jetzt(), status: 'offen' });
         neu += v.length;
         n.autoLauf[a.key] = jetzt();
         n.autoLauf[a.key + ':stunde'] = h + ':' + new Date().getHours();
       }
+      // was Nele auf „geht automatisch“ gestellt hat, wird zum Zeitpunkt simuliert versendet
+      if (!nurKey || opt?.erzwingen) faelligeAutoVersand(n, jetztIso());
     });
     return neu;
   }, [upd]);
@@ -80,6 +85,8 @@ export function StoreProvider({ children }) {
         if (e.aktion?.art === 'angebot') (n.angebote ||= []).push(e.aktion.contactId + ':' + e.aktion.objektId);
         if (e.aktion?.art === 'erinnerung') { const ev = n.events.find((x) => x.id === e.aktion.eventId); if (ev) ev.erinnert = true; }
         if (e.aktion?.art === 'signatur') { const sg = (n.signaturen || []).find((x) => x.id === e.aktion.id); if (sg && sg.status === 'angelegt') { sg.status = 'versendet'; sg.protokoll.push({ t: jetzt(), text: 'Einladung versendet (simuliert)' }); } }
+        if (e.aktion?.art === 'bewertung') for (const cid of e.aktion.contactIds || []) (n.empfehlungen ||= {})[cid] = { status: 'gefragt', datum: heute() };
+        if (e.anhang) th.nachrichten.at(-1).text += `\n\n📎 ${e.anhang}`;
         if (e.aktion?.art === 'rechnung') { const r = (n.rechnungen || []).find((x) => x.id === e.aktion.id); if (r && !r.versendet) r.versendet = heute(); }
       }
       n.aktivitaeten.unshift({ t: jetzt(), text: 'Freigegeben: ' + e.betreff + (e.typ === 'aufgabe' ? '' : ' (Versand simuliert)'), ref: e.an ? ['kommunikation', n.threads.find((t) => t.contactId === e.an)?.id] : null });
@@ -120,6 +127,6 @@ export function objekteVonKontakt(s, cid) {
   return s.objects.filter((o) => (o.beteiligte || []).some((b) => b.ref === cid || ps.includes(b.ref)));
 }
 // Entwurf zur Freigabe anlegen (alles, was nach außen ginge)
-export function neuerEntwurf(n, e) { n.entwuerfe.unshift({ id: uid('ew'), erstellt: jetzt(), status: 'offen', ...e }); }
+export function neuerEntwurf(n, e) { n.entwuerfe.unshift({ id: uid('ew'), erstellt: jetzt(), status: 'offen', ...bausteinFelder(n, e), ...e }); }
 export const eigentuemerVon = (s, o) => personenVonObjekt(s, o).filter((x) => x.rolle === 'Eigentümer').map((x) => x.contactId);
 export const kaeuferVon = (s, o) => personenVonObjekt(s, o).filter((x) => x.rolle === 'Käufer').map((x) => x.contactId);
