@@ -3,6 +3,7 @@ import { useStore, kontakt, uid, jetzt } from '../store.jsx';
 import { Btn, PageHead, Tag, eur, num, tagLabel, Modal, Check, Area } from '../ui.jsx';
 import { heute, addTage } from '../seed.js';
 import { alleFristen } from '../lib/extras.js';
+import { ZielWidget, AnfragenWidget } from './LeadWidgets.jsx';
 import { provisionsPrognose, freieFenster, wartetAufAntwort, offeneTreffer, objektHinweise, aussenTermine, wetterBewertung, CHANCE } from '../lib/dashboard.js';
 
 // Widgets der Übersicht: Schlüssel, Titel, kurze Beschreibung für „Anpassen“.
@@ -14,6 +15,8 @@ const WIDGETS = [
   ['wetter', 'Wetter für Außentermine', 'Vorhersage des Deutschen Wetterdienstes zu Besichtigungen, Bewertungen und Shootings'],
   ['fenster', 'Freie Zeitfenster', 'Lücken im Kalender für Besichtigungen, zum Kopieren in eine Nachricht'],
   ['antwort', 'Wartet auf Antwort', 'Gespräche, in denen der Kunde zuletzt geschrieben hat'],
+  ['anfragen', 'Neue Anfragen', 'Website-Anfragen mit Antwortuhr: Rückruf innerhalb eines Werktags'],
+  ['ziel', 'Jahresziel und Prognose', 'Verkauft dieses Jahr, Provision beurkundet und gewichtete Pipeline'],
   ['provision', 'Provisions-Prognose', 'Erwartete Provision je Objekt, gewichtet nach Phase'],
   ['treffer', 'Suchkunden-Treffer', 'Passende Objekte, die noch nicht angeboten wurden'],
   ['hinweise', 'Objekte mit Handlungsbedarf', 'Regeln zu Vermarktungsdauer, Anfragen, Pflichtangaben und Portalen'],
@@ -71,6 +74,8 @@ export default function Uebersicht() {
       {an('woche') && <Woche />}
 
       <div className="dgrid">
+        {an('anfragen') && <AnfragenWidget />}
+        {an('ziel') && <ZielWidget />}
         {an('freigaben') && <Freigaben />}
         {an('fristen') && <Fristen />}
         {an('wetter') && <Wetter />}
