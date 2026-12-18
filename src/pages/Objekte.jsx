@@ -7,6 +7,7 @@ import { ablegen } from '../lib/tresor.js';
 import { heute, addTage } from '../seed.js';
 import { unterlageText, rundgangText } from '../lib/texte.js';
 import Titelbild from '../Titelbild.jsx';
+import { KANAELE } from '../lib/anfragen.js';
 
 const STATUS = ['Akquise', 'Aufbereitung', 'Vermarktung', 'Besichtigung', 'Reserviert', 'Notar', 'Verkauft'];
 const ARTEN = ['Einfamilienhaus', 'Doppelhaushälfte', 'Reihenendhaus', 'Reihenmittelhaus', 'Etagenwohnung', 'Grundstück'];
@@ -130,6 +131,7 @@ function Detail({ o, tab0 }) {
             <Field label="Kaufpreis €" hint={o.preisVorschlag && !o.preis ? `Vorschlag aus Bewertung: ${eur(o.preisVorschlag)}` : null}><Input type="number" value={o.preis} onChange={set('preis')} /></Field>
             <Field label="Provision Käufer"><Input value={o.provision} onChange={set('provision')} /></Field>
             <Field label="Energieausweis"><Input value={o.energie} onChange={set('energie')} /></Field>
+            <Field label="Herkunft des Auftrags (Kanal)" hint="Für das Erfolgs-Cockpit"><Select value={o.quelle || ''} onChange={(v) => upd((n) => { const x = n.objects.find((y) => y.id === o.id); x.quelle = v || undefined; if (v && !x.auftragAm) x.auftragAm = heute(); n.deals.filter((d) => d.objektId === o.id).forEach((d) => { d.quelle = v || undefined; }); })} options={[['', 'unbekannt'], ...KANAELE]} /></Field>
           </div>
           {o.preisVorschlag && !o.preis && <div className="row"><Btn sm onClick={() => { u((x) => { x.preis = x.preisVorschlag; }); toast('Angebotspreis übernommen'); }}>Vorschlag {eur(o.preisVorschlag)} übernehmen</Btn></div>}
           <Field label="Beschreibung"><Area rows={4} value={o.beschreibung} onChange={set('beschreibung')} /></Field>

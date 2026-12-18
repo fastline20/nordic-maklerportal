@@ -77,7 +77,7 @@ export function pipeline(s, h) {
   const tagImJahr = tageZwischen(`${jahr}-01-01`, h) + 1;
   const soll = ziel.provision * (tagImJahr / 365);
   const herkunft = {};
-  for (const o of s.objects) { const k = o.herkunft || 'unbekannt'; (herkunft[k] ||= { objekte: 0, abschluesse: 0 }).objekte++; if (['Notar', 'Verkauft'].includes(o.status)) herkunft[k].abschluesse++; }
+  for (const o of s.objects) { const k = o.quelle || o.herkunft || 'unbekannt'; (herkunft[k] ||= { objekte: 0, abschluesse: 0 }).objekte++; if (['Notar', 'Verkauft'].includes(o.status)) herkunft[k].abschluesse++; }
   const dauer = PHASEN.slice(0, -1).map((p) => {
     const werte = [];
     for (const o of s.objects) { const ph = o.phasen || []; const i = ph.findIndex((x) => x.phase === p); if (i >= 0 && ph[i + 1]) werte.push(tageZwischen(ph[i].ab, ph[i + 1].ab)); }
