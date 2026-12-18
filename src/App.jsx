@@ -40,6 +40,11 @@ import Erfolg from './pages/Erfolg.jsx';
 import { antwortUhr, neueAnfragen } from './lib/anfragen.js';
 import Aufnahme from './pages/Aufnahme.jsx';
 import Unterlagen from './pages/Unterlagen.jsx';
+import Textbausteine from './pages/Textbausteine.jsx';
+import Wiedervorlage from './pages/Wiedervorlage.jsx';
+import { BesichtigungsKopf } from './BesichtigungsModus.jsx';
+import { aenderungAnwenden } from './lib/kontaktAenderung.js';
+import { neuFormulieren } from './lib/automationen.js';
 
 const NAV = [
   ['Arbeit'],
@@ -65,6 +70,7 @@ const NAV = [
   ['Wachstum'],
   ['radar', 'Akquise-Radar', '⌖', Radar],
   ['empfehlungen', 'Empfehlungen', '★', Empfehlungen],
+  ['wiedervorlage', 'Wiedervorlage Eigentümer', '✉', Wiedervorlage],
   ['mitbewerber', 'Mitbewerber', '⇅', Mitbewerber],
   ['pipeline', 'Ziele und Pipeline', '◔', Pipeline],
   ['erfolg', 'Erfolg', '↗', Erfolg],
@@ -82,7 +88,8 @@ const NAV = [
   ['einstellungen', 'Einstellungen', '⚙', Einstellungen],
   // ohne eigenen Menüpunkt, erreichbar aus dem Objekt (5. Feld: versteckt, 6.: Menüpunkt, der leuchtet)
   ['cockpit', 'Verkäufer-Cockpit', '', Cockpit, true, 'objekte'],
-  ['preisgespraech', 'Preisgespräch', '', Preisgespraech, true, 'objekte']
+  ['preisgespraech', 'Preisgespräch', '', Preisgespraech, true, 'objekte'],
+  ['textbausteine', 'Textbausteine Du/Sie', '', Textbausteine, true, 'kommunikation']
 ];
 const SICHTBAR = NAV.filter((n) => !n[4]);
 
@@ -143,9 +150,20 @@ function Assistentin() {
   const senden = (t = text) => {
     if (!t.trim()) return;
     const r = verstehe(t, s);
-    upd((n) => { n.chat.push({ from: 'me', text: t }); if (r.aendern) r.aendern(n); n.chat.push({ from: 'bot', text: r.antwort, link: r.link }); if (r.aendern) n.aktivitaeten.unshift({ t: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), text: 'Assistentin: ' + r.antwort.split('\n')[0] }); });
+    upd((n) => { n.chat.push({ from: 'me', text: t }); if (r.aendern) r.aendern(n); n.chat.push({ from: 'bot', text: r.antwort, link: r.link, ...(r.frage ? { frage: r.frage } : {}) }); if (r.aendern) n.aktivitaeten.unshift({ t: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), text: 'Assistentin: ' + r.antwort.split('\n')[0] }); });
     setText('');
   };
+  // Rückfrage bei Kontaktänderungen: erst nach „Ja“ speichern
+  const antworten = (i, ja) => upd((n) => {
+    const m = n.chat[i]; if (!m?.frage || m.beantwortet) return;
+    m.beantwortet = ja ? 'ja' : 'nein';
+    if (ja && aenderungAnwenden(n, m.frage)) {
+      if (m.frage.feld === 'ansprache') neuFormulieren(n, heute(), { alt: (e) => e.an === m.frage.contactId });
+      const c = n.contacts.find((x) => x.id === m.frage.contactId);
+      n.chat.push({ from: 'bot', text: `Erledigt, bei ${c?.name} gespeichert.`, link: ['kontakte', m.frage.contactId] });
+      n.aktivitaeten.unshift({ t: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), text: `Assistentin: Kontakt ${c?.name} geändert (${m.frage.feld}) nach Rückfrage`, ref: ['kontakte', m.frage.contactId] });
+    } else n.chat.push({ from: 'bot', text: 'Gut, ich lasse es, wie es ist.' });
+  });
   const mikro = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { toast('Spracheingabe kann dieser Browser nicht. In Chrome und Safari geht es.'); return; }
@@ -159,10 +177,10 @@ function Assistentin() {
     <>
       {auf && (
         <div className="assist" role="dialog" aria-label="Assistentin">
-          <div className="ah"><div className="av" style={{ background: '#1F6F77', color: '#fff' }}>A</div><div className="grow"><b>Assistentin</b><div className="tiny muted">legt Aufgaben, Termine und Notizen an · Demo ohne WhatsApp-Nummer</div></div><Btn ghost sm onClick={() => setAuf(false)}>✕</Btn></div>
+          <div className="ah"><div className="av" style={{ background: '#1F6F77', color: '#fff' }}>A</div><div className="grow"><b>Assistentin</b><div className="tiny muted">legt Aufgaben, Termine und Notizen an · Kontaktänderungen erst nach Rückfrage · Demo ohne WhatsApp-Nummer</div></div><Btn ghost sm onClick={() => setAuf(false)}>✕</Btn></div>
           <div className="ab">
             {s.chat.map((m, i) => (
-              <div key={i} className={'bub ' + (m.from === 'me' ? 'me' : 'bot')}>{m.text}{m.link && <div><button className="btn sm" style={{ marginTop: 6 }} onClick={() => go(...m.link)}>Öffnen</button></div>}</div>
+              <div key={i} className={'bub ' + (m.from === 'me' ? 'me' : 'bot')}>{m.text}{m.frage && (m.beantwortet ? <div className="tiny" style={{ marginTop: 6, opacity: 0.75 }}>{m.beantwortet === 'ja' ? '✓ Ja, geändert' : '✕ Nein, nicht geändert'}</div> : <div className="row" style={{ marginTop: 6, gap: 6 }}><button className="btn sm p" onClick={() => antworten(i, true)}>Ja, ändern</button><button className="btn sm" onClick={() => antworten(i, false)}>Nein</button></div>)}{m.link && !(m.frage && !m.beantwortet) && <div><button className="btn sm" style={{ marginTop: 6 }} onClick={() => go(...m.link)}>Öffnen</button></div>}</div>
             ))}
             <div ref={ende} />
           </div>
@@ -207,7 +225,7 @@ export default function App() {
         </div>
       </aside>
       <main className="main">
-        <div className="top"><div className="mlogo" aria-hidden>N</div><Suche />{s.settings.vertretung?.aktiv && <button className="demo vtr" onClick={() => go('vertretung')}>Urlaub bis {new Date(s.settings.vertretung.bis + 'T12:00').toLocaleDateString('de-DE')}</button>}<span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
+        <div className="top"><div className="mlogo" aria-hidden>N</div><Suche /><BesichtigungsKopf />{s.settings.vertretung?.aktiv && <button className="demo vtr" onClick={() => go('vertretung')}>Urlaub bis {new Date(s.settings.vertretung.bis + 'T12:00').toLocaleDateString('de-DE')}</button>}<span className="demo">Prototyp · Musterdaten · nichts geht nach außen</span></div>
         <Seite key={eintrag[0]} />
       </main>
       <MobilNav aktiv={aktiv} zaehler={zaehler} warn={warn} abmelden={abmelden} />

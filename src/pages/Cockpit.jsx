@@ -1,7 +1,8 @@
 import { useStore, kontakt, objekt, neuerEntwurf, eigentuemerVon } from '../store.jsx';
 import { Btn, PageHead, Tag, eur } from '../ui.jsx';
 import { heute } from '../seed.js';
-import { unterlagenAmpel, fristenStatus, eigentuemerbericht, tageZwischen } from '../lib/extras.js';
+import { unterlagenAmpel, fristenStatus, tageZwischen } from '../lib/extras.js';
+import { WochenberichtEinstellung } from './Wochenbericht.jsx';
 import { cockpitText } from '../lib/texte.js';
 
 // 2 · Verkäufer-Cockpit: so sieht der Eigentümer sein Objekt (nur lesen, ohne Daten der Interessenten)
@@ -51,8 +52,8 @@ export default function Cockpit() {
             {termine.length ? termine.map((e) => <div key={e.id} className="small" style={{ padding: '3px 0' }}>{new Date(e.tag + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })} {e.start} · {e.typ}</div>) : <div className="small muted">Keine Termine geplant.</div>}
           </div>
         </div>
-        <div className="card"><h2>Wochenbericht (wird montags als Entwurf vorbereitet)</h2><pre className="small" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0 }}>{eigentuemerbericht(s, o, h)}</pre></div>
       </div>
+      <div className="noprint" style={{ marginTop: 16 }}><WochenberichtEinstellung o={o} /></div>
     </div>
   );
 }

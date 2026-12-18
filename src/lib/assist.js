@@ -2,6 +2,7 @@
 // jede Änderung bleibt ein Entwurf, bis Nele bestätigt.
 import { heute, addTage } from '../seed.js';
 import { findeWissen } from './runde6.js';
+import { erkenneAenderung } from './kontaktAenderung.js';
 
 const TAGE = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
 
@@ -41,6 +42,12 @@ const sauber = (text) => text.replace(/^(bitte\s+)?(leg(e)?\s+)?(eine\s+)?(neue\
 export function verstehe(text, s) {
   const t = text.toLowerCase().trim();
   if (!t) return { antwort: 'Ich habe nichts verstanden.' };
+
+  // Kontaktänderung: nie sofort speichern, erst zurückfragen (Ja/Nein im Chat)
+  if (!/^(aufgabe|todo|to-do|erinnere|erinnerung|termin|notiz)/.test(t)) {
+    const k = erkenneAenderung(text, s);
+    if (k) return { antwort: k.antwort, frage: k.frage || undefined, link: k.frage ? ['kontakte', k.frage.contactId] : undefined };
+  }
 
   if (/was steht|was ist heute|tagesüberblick|überblick|briefing/.test(t)) {
     const h = heute();
@@ -103,7 +110,7 @@ export function verstehe(text, s) {
   const w = findeWissen(s.wissen, text);
   if (w) return { antwort: `Aus der Wissensbasis (${w.art}, „${w.titel}“):\n${w.text}`, link: ['wissen'] };
 
-  return { antwort: 'Das kann ich im Prototyp noch nicht. Versuche zum Beispiel:\n• „Was steht heute an?“\n• „Aufgabe: Grundbuchauszug NI-1047 anfordern bis Freitag“\n• „Termin morgen 14 Uhr Besichtigung NI-1042 mit Möller“\n• „Notiz zu Jansen: möchte bis Januar verkaufen“\n• „Wer passt zu NI-1042?“' };
+  return { antwort: 'Das kann ich im Prototyp noch nicht. Versuche zum Beispiel:\n• „Was steht heute an?“\n• „Aufgabe: Grundbuchauszug NI-1047 anfordern bis Freitag“\n• „Termin morgen 14 Uhr Besichtigung NI-1042 mit Möller“\n• „Notiz zu Jansen: möchte bis Januar verkaufen“\n• „Wer passt zu NI-1042?“\n• „Mit Lund sind wir jetzt per Du“ (ich frage vor dem Ändern nach)' };
 }
 
 export const min = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };

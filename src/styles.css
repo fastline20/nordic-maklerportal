@@ -614,4 +614,49 @@ textarea.au-in { min-height: 0; }
 }
 @media (max-width: 420px) {
   .au-raum { grid-template-columns: 1fr 72px 64px 48px; gap: 6px; }
+/* Kommunikation, Automationen, Nachfassen (Präfix km-) */
+.km-split { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; gap: 16px; align-items: start; }
+.km-split > * { min-width: 0; }
+.km-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.km-vorschau { white-space: pre-wrap; font-family: inherit; font-size: 13px; line-height: 1.55; margin: 0; background: #FAF8F4; border: 1px solid #EDE6DA; border-radius: 8px; padding: 10px 12px; }
+.km-fassung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; justify-content: space-between; font-size: 12px; color: var(--ink-2); background: var(--petrol-ll); border-radius: 8px; padding: 4px 4px 4px 10px; }
+.km-wb-reihe { display: grid; grid-template-columns: 1.6fr 1fr 0.8fr 1.2fr; gap: 12px; }
+.km-pdf { border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.km-aus td { color: var(--ink-3); background: #FAFAF9; }
+.km-rot { color: var(--rot); font-weight: 600; }
+.km-vorschlag { gap: 8px; padding: 4px 0; border-top: 1px dashed var(--line); }
+.km-bm-w { position: relative; }
+.km-bm { border: 0; cursor: pointer; font: inherit; font-size: 11px; background: #EDE6DA; color: #5E4B2A; display: inline-flex; gap: 6px; align-items: center; }
+.km-bm.an { background: #0E1F22; color: #fff; }
+.km-bm.an .km-bm-ic { color: #3FABB5; }
+.km-bm-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 1500; width: min(340px, 86vw); background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--sh); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 760px) { .km-wv-li { flex-direction: column; align-items: stretch !important; } .km-wv-li > .col:last-child { flex-direction: row; } .km-split, .km-paar, .km-wb-reihe { grid-template-columns: 1fr; } .top .km-bm { display: inline-flex; } .km-bm-t { display: none; } }
+/* Postkarte A6 im Nordic-CI */
+.km-pk-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+.km-pk { aspect-ratio: 148 / 105; border-radius: 6px; border: 1px solid #EDE6DA; overflow: hidden; position: relative; background: #FAF8F4; font-family: Poppins, system-ui, sans-serif; }
+.km-pk-vorne { background: linear-gradient(160deg, #3FABB5 0%, #1F6F78 60%, #0E1F22 100%); color: #fff; }
+.km-pk-motiv { position: absolute; inset: 10px 10px 46px; border: 1px dashed rgba(255,255,255,.55); border-radius: 4px; display: grid; place-content: center; text-align: center; }
+.km-pk-motiv span { font-size: 18px; font-weight: 600; letter-spacing: .04em; }
+.km-pk-motiv small { opacity: .8; font-size: 11px; }
+.km-pk-claim { position: absolute; left: 14px; bottom: 10px; display: flex; gap: 6px; align-items: baseline; }
+.km-pk-claim b { letter-spacing: .18em; font-size: 15px; }
+.km-pk-claim span { color: #E3D2B0; font-size: 12px; }
+.km-pk-hinten { display: grid; grid-template-columns: 1.25fr 1fr; padding: 12px; gap: 12px; }
+.km-pk-text { display: flex; flex-direction: column; gap: 6px; border-right: 1px solid #EDE6DA; padding-right: 10px; min-width: 0; }
+.km-pk-text textarea { flex: 1; border: 0; resize: none; background: transparent; font-size: 11.5px; line-height: 1.45; color: #0E1F22; padding: 0; outline: 1px dashed transparent; }
+.km-pk-text textarea:focus { outline-color: #3FABB5; }
+.km-pk-fuss { font-size: 8.5px; color: #A88B5B; }
+.km-pk-adresse { display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; color: #0E1F22; padding-top: 2px; }
+.km-pk-adresse > div:last-child { border-bottom: 1px solid #EDE6DA; padding-bottom: 6px; line-height: 1.6; }
+.km-pk-marke { align-self: flex-end; width: 52px; height: 62px; border: 1px dashed #A88B5B; border-radius: 3px; font-size: 8px; color: #A88B5B; display: grid; place-content: center; }
+@media (max-width: 760px) { .km-pk-paar { grid-template-columns: 1fr; } }
+@media print {
+  body.km-druck * { visibility: hidden !important; }
+  body.km-druck .km-druckbar, body.km-druck .km-druckbar * { visibility: visible !important; }
+  body.km-druck .km-druckbar { position: absolute; left: 0; top: 0; width: 100%; }
+  body.km-druck .ov { position: static; background: none; display: block; padding: 0; }
+  body.km-druck .modal { box-shadow: none; max-height: none; overflow: visible; width: 100%; }
+  body.km-druck .km-pk-paar { grid-template-columns: 1fr; break-inside: avoid; }
+  body.km-druck .km-pk { width: 148mm; height: 105mm; aspect-ratio: auto; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.km-druck .km-pk-motiv { border-color: transparent; }
 }
