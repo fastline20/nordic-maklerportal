@@ -236,6 +236,7 @@ export default function App() {
           <div className="col" style={{ marginTop: 8, gap: 6 }}>
             <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={reset}>Musterdaten zurücksetzen</button>
             <button className="btn sm" style={{ background: '#2b2b29', color: '#ddd', borderColor: '#444' }} onClick={abmelden}>Abmelden</button>
+            <a className="tiny" href="/entwicklung/" target="_blank" rel="noopener" style={{ color: '#8a8f8f', textAlign: 'center', marginTop: 2 }}>Entwicklerbereich ↗</a>
           </div>
         </div>
       </aside>

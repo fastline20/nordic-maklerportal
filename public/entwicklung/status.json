@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "stand": "2026-12-18T23:15",
+  "projekt": "Nordic Maklerportal",
+  "kunde": "Nordic Immobilien, Nele König",
+  "fokus": "Maßnahmen aus dem Termin vom 18.12. im Prototyp umgesetzt",
+  "termine": [
+    { "datum": "2027-01-01", "text": "Start Paket und Stufe S0 (Website)" },
+    { "datum": "2027-01-15", "text": "Website live mit Anfrageformular" }
+  ],
+  "hinweise": [
+    { "fett": "Branch", "text": "e-dash, Commit 797a0ce, live auf Vercel (Prototyp)" },
+    { "fett": "Musterdaten", "text": "nichts geht nach außen" }
+  ],
+  "rollen": [
+    { "id": "fast", "name": "Fast (FASTLINE)", "aufgabe": "entscheidet, nimmt ab", "art": "entscheidet" },
+    { "id": "claude", "name": "Programmleitung", "aufgabe": "Claude: Plan, Bau und Kontrolle", "art": "leitung" },
+    { "id": "nele", "name": "Nele König", "aufgabe": "Kundin: fachliche Freigabe", "art": "fach" }
+  ],
+  "gruppen": [
+    {
+      "id": "intern", "name": "Internes Portal", "adresse": "nordic-maklerportal-prototyp-fastline2.vercel.app",
+      "bereiche": [
+        {
+          "id": "arbeit", "name": "Arbeit",
+          "kurz": "Übersicht, Aufgaben, Anfragen, Kommunikation, Kalender, Freigaben",
+          "bauplan": "docs/bereiche/arbeit.md",
+          "naechstes": "Anfragen aus dem Website-Formular echt anbinden",
+          "features": [
+            { "id": "arbeit-uebersicht", "name": "Übersicht mit Tagesplan", "status": "prototyp", "stufe": "S1" },
+            { "id": "arbeit-anfragen", "name": "Website-Anfragen mit Antwortuhr", "status": "im-bau", "stufe": "S0", "abhaengig": ["Website live", "Postfach info@"], "notiz": "Formular schreibt bereits in die Testdatenbank." },
+            { "id": "arbeit-aufgaben", "name": "Aufgaben und Wiedervorlage", "status": "prototyp", "stufe": "S1" },
+            { "id": "arbeit-kalender", "name": "Kalender mit Google-Abgleich", "status": "offen", "stufe": "S2", "abhaengig": ["Google-Konto Nordic"] },
+            { "id": "arbeit-komm", "name": "Kommunikation (Mail, WhatsApp)", "status": "prototyp", "stufe": "S2" },
+            { "id": "arbeit-freigaben", "name": "Freigaben durch Nele", "status": "echt", "stufe": "S0" }
+          ]
+        },
+        {
+          "id": "objekte", "name": "Objekte",
+          "kurz": "Objektaufnahme, Exposé, Unterlagen, Wertermittlung",
+          "bauplan": "docs/bereiche/objekte.md",
+          "naechstes": "PropStack lesend anbinden, Objekte abgleichen",
+          "features": [
+            { "id": "objekte-aufnahme", "name": "Objektaufnahme vor Ort", "status": "prototyp", "stufe": "S1" },
+            { "id": "objekte-expose", "name": "Exposé mit KI-Textvorschlag", "status": "prototyp", "stufe": "S2", "abhaengig": ["Freigabe KI-Texte"] },
+            { "id": "objekte-unterlagen", "name": "Unterlagen-Checkliste", "status": "echt", "stufe": "S1" },
+            { "id": "objekte-propstack", "name": "PropStack lesend", "status": "im-bau", "stufe": "S1", "abhaengig": ["PropStack API-Schlüssel"] },
+            { "id": "objekte-wert", "name": "Wertermittlung", "status": "offen", "stufe": "S3" }
+          ]
+        },
+        {
+          "id": "kontakte", "name": "Kontakte",
+          "kurz": "Kontakte, Suchkunden, Pipeline, Empfehlungen",
+          "bauplan": "docs/bereiche/kontakte.md",
+          "naechstes": "Suchkunden automatisch mit neuen Objekten abgleichen",
+          "features": [
+            { "id": "kontakte-liste", "name": "Kontakte mit Verlauf", "status": "prototyp", "stufe": "S1" },
+            { "id": "kontakte-suche", "name": "Suchkunden-Abgleich", "status": "prototyp", "stufe": "S2" },
+            { "id": "kontakte-pipeline", "name": "Pipeline nach Phasen", "status": "prototyp", "stufe": "S2" },
+            { "id": "kontakte-empf", "name": "Empfehlungsprogramm", "status": "offen", "stufe": "S3" }
+          ]
+        },
+        {
+          "id": "unterwegs", "name": "Unterwegs",
+          "kurz": "Besichtigung, Karte, Fahrtenbuch, Signatur",
+          "bauplan": "docs/bereiche/unterwegs.md",
+          "naechstes": "Besichtigungsprotokoll rechtlich prüfen lassen",
+          "features": [
+            { "id": "unterwegs-besichtigung", "name": "Besichtigungsmodus", "status": "prototyp", "stufe": "S2" },
+            { "id": "unterwegs-karte", "name": "Karte mit Objekten", "status": "echt", "stufe": "S1" },
+            { "id": "unterwegs-fahrten", "name": "Fahrtenbuch", "status": "prototyp", "stufe": "S3" },
+            { "id": "unterwegs-signatur", "name": "Digitale Unterschrift", "status": "im-bau", "stufe": "S2", "notiz": "Wartet auf rechtliche Prüfung." }
+          ]
+        },
+        {
+          "id": "finanzen", "name": "Finanzen",
+          "kurz": "Rechnungen, Provision, Steuerberater-Export",
+          "bauplan": "docs/bereiche/finanzen.md",
+          "naechstes": "Kontenplan mit dem Steuerberater abstimmen",
+          "features": [
+            { "id": "finanzen-rechnungen", "name": "Rechnungen und Provision", "status": "prototyp", "stufe": "S3" },
+            { "id": "finanzen-datev", "name": "DATEV-naher Export", "status": "prototyp", "stufe": "S3", "abhaengig": ["Kontenplan Steuerberater"] },
+            { "id": "finanzen-erfolg", "name": "Erfolgsauswertung", "status": "offen", "stufe": "S4" }
+          ]
+        },
+        {
+          "id": "buero", "name": "Büro",
+          "kurz": "Einstellungen, Rollen, Datenschutz, Automationen",
+          "bauplan": "docs/bereiche/buero.md",
+          "naechstes": "Rollen und Zugriffe für die Mitarbeiterin echt anlegen",
+          "features": [
+            { "id": "buero-rollen", "name": "Rollen und Ansichten", "status": "prototyp", "stufe": "S1" },
+            { "id": "buero-datenschutz", "name": "Datenschutz-Auskunft", "status": "prototyp", "stufe": "S2" },
+            { "id": "buero-auto", "name": "Automationen (Cron, Webhooks)", "status": "im-bau", "stufe": "S2" },
+            { "id": "buero-login", "name": "Anmeldung mit Konto", "status": "offen", "stufe": "S1" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extern", "name": "Externes Portal", "adresse": "nordic-immobilien.de",
+      "bereiche": [
+        {
+          "id": "website", "name": "Website",
+          "kurz": "Neue Website mit Objekten, Anfrageformular und Bewertung",
+          "bauplan": "docs/bereiche/website.md",
+          "naechstes": "Texte und Fotos von Nele einpflegen",
+          "features": [
+            { "id": "website-start", "name": "Startseite und Leistungen", "status": "im-bau", "stufe": "S0" },
+            { "id": "website-objekte", "name": "Objektliste aus PropStack", "status": "offen", "stufe": "S0", "abhaengig": ["PropStack lesend"] },
+            { "id": "website-formular", "name": "Anfrageformular", "status": "echt", "stufe": "S0" },
+            { "id": "website-bewertung", "name": "Online-Bewertung", "status": "offen", "stufe": "S1" }
+          ]
+        },
+        {
+          "id": "plattform", "name": "Kundenbereich",
+          "kurz": "Eigentümer sehen Stand, Unterlagen und Termine",
+          "bauplan": "docs/bereiche/plattform.md",
+          "naechstes": "Freigabe des Konzepts durch Nele abwarten",
+          "features": [
+            { "id": "plattform-stand", "name": "Verkaufsstand für Eigentümer", "status": "prototyp", "stufe": "S3" },
+            { "id": "plattform-unterlagen", "name": "Unterlagen hochladen", "status": "offen", "stufe": "S3" },
+            { "id": "plattform-termine", "name": "Besichtigungstermine buchen", "status": "offen", "stufe": "S4" }
+          ]
+        }
+      ]
+    }
+  ],
+  "wartetAuf": [
+    { "wer": "fast", "titel": "PropStack API-Schlüssel anfordern", "text": "Ohne Schlüssel bleiben Objektliste und Abgleich im Prototyp. Hängt an Website und Objekten.", "frist": "2026-12-20", "marke": "blockiert S0", "stufe": "kritisch", "bereiche": ["objekte", "website"] },
+    { "wer": "fast", "titel": "Festnetznummer festlegen", "text": "Nummer erscheint auf Website, Signatur und Visitenkarte.", "frist": "2027-01-10", "marke": "bis 10.01.", "stufe": "dringend", "bereiche": ["website"] },
+    { "wer": "fast", "titel": "Stufenplan S0 bis S4 abnehmen", "text": "Zeitraum und Stunden je Stufe bestätigen, danach startet S0.", "frist": "2026-12-22", "marke": "bis 22.12.", "stufe": "dringend", "bereiche": [] },
+    { "wer": "fast", "titel": "Vercel-Projekt auf Nordic umziehen", "text": "Für den Echtbetrieb sollte das Projekt im Konto der Kundin liegen.", "frist": null, "marke": "wartet auf dich", "stufe": "normal", "bereiche": ["buero"] },
+    { "wer": "fast", "titel": "Neue Farben im CI übernommen", "text": "Nur zur Kenntnis: Portal und Website nutzen jetzt die neue Palette.", "frist": null, "marke": "zur Info", "stufe": "info", "bereiche": ["website"] },
+    { "wer": "nele", "titel": "Texte und Fotos für die Website", "text": "Über uns, Leistungen und Teamfotos fehlen noch.", "frist": "2027-01-05", "marke": "bis 05.01.", "stufe": "dringend", "bereiche": ["website"] },
+    { "wer": "nele", "titel": "Kontenplan vom Steuerberater", "text": "SKR03 oder SKR04 und die Erlöskonten bestätigen lassen.", "frist": "2027-01-31", "marke": "bis 31.01.", "stufe": "normal", "bereiche": ["finanzen"] },
+    { "wer": "nele", "titel": "Google-Konto für den Kalender", "text": "Zugang für den Kalenderabgleich freigeben.", "frist": null, "marke": "wenn möglich", "stufe": "info", "bereiche": ["arbeit"] }
+  ],
+  "pruefung": [
+    { "titel": "Besichtigungsprotokoll mit Unterschrift", "text": "Wortlaut und Einwilligung rechtlich prüfen, bevor es Kunden sehen.", "marke": "rechtlich", "stufe": "dringend", "bereiche": ["unterwegs"] },
+    { "titel": "KI-Texte im Exposé", "text": "Nele prüft drei Beispiel-Exposés auf Ton und Richtigkeit.", "marke": "fachlich", "stufe": "normal", "bereiche": ["objekte"] },
+    { "titel": "Datenschutzerklärung der Website", "text": "Entwurf liegt vor, Abgleich mit Formular und Karte offen.", "marke": "rechtlich", "stufe": "normal", "bereiche": ["website", "buero"] },
+    { "titel": "Anfrageformular Ende zu Ende", "text": "Testanfrage von der Website bis zur Antwortuhr im Portal.", "marke": "Test", "stufe": "info", "bereiche": ["arbeit", "website"] }
+  ],
+  "verlauf": [
+    { "datum": "2026-12-18", "text": "Maßnahmenpalette aus dem Termin umgesetzt (Prototyp), live" },
+    { "datum": "2026-12-17", "text": "Rundgang, Ansichten, Büro und Datenschutz zusammengeführt" },
+    { "datum": "2026-12-15", "text": "Kommunikation und Automationen im Prototyp" },
+    { "datum": "2026-12-12", "text": "Objektaufnahme und Unterlagen gebaut" }
+  ],
+  "stufen": [
+    { "id": "S0", "name": "Website und Kernstrecke", "zeitraum": "Januar 2027", "stunden": 35, "status": "im-bau" },
+    { "id": "S1", "name": "Objekte und Kontakte echt", "zeitraum": "Februar 2027", "stunden": 40, "status": "offen" },
+    { "id": "S2", "name": "Unterwegs und Kommunikation", "zeitraum": "März 2027", "stunden": 45, "status": "offen" },
+    { "id": "S3", "name": "Finanzen und Kundenbereich", "zeitraum": "April 2027", "stunden": 40, "status": "offen" },
+    { "id": "S4", "name": "Auswertung und Feinschliff", "zeitraum": "Mai 2027", "stunden": 25, "status": "offen" }
+  ]
+}

@@ -1,6 +1,6 @@
 // Service Worker des Maklerportals: hält die App-Hülle bereit, damit sie vom Home-Bildschirm schnell und auch
 // ohne Netz startet. Daten liegen ohnehin im Browser. Schnittstellen (/api) und Kartenkacheln werden nie gespeichert.
-const VERSION = 'nordic-v1';
+const VERSION = 'nordic-v2';
 const HUELLE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -16,6 +16,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const eigen = url.origin === self.location.origin;
+  // Entwicklerbereich ist eine eigene statische Seite: nicht abfangen, sonst landet sie als App-Hülle im Speicher
+  if (eigen && url.pathname.startsWith('/entwicklung')) return;
   // Seitenaufruf: erst Netz (neuer Stand), sonst die gespeicherte Hülle
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then((r) => { if (r.ok) { const k = r.clone(); caches.open(VERSION).then((c) => c.put('/index.html', k)); } return r; })
