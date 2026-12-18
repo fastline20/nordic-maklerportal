@@ -486,3 +486,29 @@ td.mono.hash, .mono.hash { white-space: normal; }
 .okopf-bild:hover .tb-aendern, .tb-aendern:focus-visible { opacity: 1; }
 @media (hover: none) { .tb-aendern { opacity: 1; } }
 @media (max-width: 760px) { .okopf-bild { width: 100%; flex-basis: 100%; } .okopf-bild .titelbild { height: 170px !important; } }
+
+/* Kernstrecke Website -> Auftrag: Anfragen, Antwortuhr, Erfolgs-Cockpit, Ziel-Zähler (Präfix lead-, erf-, ziel-) */
+.lead-uhr { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 99px; background: var(--petrol-ll); color: #14555C; }
+.lead-uhr.gelb { background: var(--gelb-l); color: var(--gelb); }
+.lead-uhr.rot { background: var(--rot-l); color: var(--rot); font-weight: 600; }
+.li.lead-rot { box-shadow: inset 3px 0 0 var(--rot); }
+.lead-frist { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--petrol-ll); }
+.lead-frist.rot { background: var(--rot-l); }
+.lead-frist.gelb { background: var(--gelb-l); }
+.lead-frist .lead-uhr { margin: 0; background: #fff; }
+.lead-z { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+.lead-z span { color: var(--ink-3); }
+.lead-z b { font-weight: 500; text-align: right; }
+.lead-spanne { margin-top: 10px; font-size: 13.5px; padding: 8px 10px; border-left: 3px solid var(--champagner, #A88B5B); background: #F7F2EA; border-radius: 0 6px 6px 0; }
+.lead-hinweis { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.erf-t td:first-child { white-space: nowrap; }
+.erf-t tr.erf-b td { font-weight: 600; }
+.erf-in { width: 84px; text-align: right; }
+.erf-satz { margin: 0; font-size: 15px; line-height: 1.55; }
+.erf-fazit { border-top: 1px solid var(--line); padding-top: 10px; }
+.erf-fazit p { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.ziel-zaehler { display: flex; align-items: baseline; gap: 8px; }
+.ziel-zaehler b { font-size: 34px; line-height: 1; color: var(--petrol-dd); font-weight: 600; }
+.ziel-zaehler span { color: var(--ink-3); font-size: 14px; }
+.zielbar > em { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, #9FD3D8 0 6px, #C8E7EA 6px 12px); border-radius: 0 7px 7px 0; }
+.erf-t th.right { text-align: right; }

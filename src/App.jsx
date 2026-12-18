@@ -35,6 +35,9 @@ import Vertretung from './pages/Vertretung.jsx';
 import Datenschutz from './pages/Datenschutz.jsx';
 import Wissen from './pages/Wissen.jsx';
 import { istDringend } from './lib/aufgaben.js';
+import Anfragen from './pages/Anfragen.jsx';
+import Erfolg from './pages/Erfolg.jsx';
+import { antwortUhr, neueAnfragen } from './lib/anfragen.js';
 
 const NAV = [
   ['Arbeit'],
@@ -43,6 +46,7 @@ const NAV = [
   ['kommunikation', 'Kommunikation', '✉', Kommunikation],
   ['kalender', 'Kalender', '▦', Kalender],
   ['freigaben', 'Freigaben', '⇄', Automationen],
+  ['anfragen', 'Anfragen', '✆', Anfragen],
   ['Unterwegs'],
   ['besichtigung', 'Besichtigungen', '◉', Besichtigung],
   ['uebergabe', 'Übergaben', '⚿', Uebergabe],
@@ -59,6 +63,7 @@ const NAV = [
   ['empfehlungen', 'Empfehlungen', '★', Empfehlungen],
   ['mitbewerber', 'Mitbewerber', '⇅', Mitbewerber],
   ['pipeline', 'Ziele und Pipeline', '◔', Pipeline],
+  ['erfolg', 'Erfolg', '↗', Erfolg],
   ['Büro'],
   ['rechnungen', 'Rechnungen', '₠', Rechnungen],
   ['fahrtenbuch', 'Kilometerbuch', '⛟', Fahrtenbuch],
@@ -179,8 +184,8 @@ export default function App() {
   const eintrag = NAV.find((n) => n[0] === route.page) || NAV[1];
   const Seite = eintrag[3];
   const aktiv = eintrag[5] || eintrag[0];
-  const zaehler = { freigaben: (s.entwuerfe || []).filter((e) => e.status === 'offen').length, aufgaben: s.tasks.filter((t) => !t.erledigt && (t.faellig <= heute() || istDringend(t, heute()))).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length };
-  const warn = { aufgaben: s.tasks.filter((t) => istDringend(t, heute())).length };
+  const zaehler = { freigaben: (s.entwuerfe || []).filter((e) => e.status === 'offen').length, aufgaben: s.tasks.filter((t) => !t.erledigt && (t.faellig <= heute() || istDringend(t, heute()))).length, kommunikation: s.threads.filter((t) => t.ungelesen).length, ki: s.ki.luecken.filter((l) => l.status === 'entworfen').length, anfragen: neueAnfragen(s).length };
+  const warn = { aufgaben: s.tasks.filter((t) => istDringend(t, heute())).length, anfragen: neueAnfragen(s).filter((a) => antwortUhr(a).stufe === 'rot').length };
   const abmelden = () => { try { sessionStorage.removeItem('nordic-login'); } catch { /* ohne Speicher */ } setDrin(false); };
   return (
     <div className="shell">

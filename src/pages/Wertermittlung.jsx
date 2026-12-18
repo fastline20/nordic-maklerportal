@@ -6,6 +6,7 @@ import { brwRaster } from '../lib/markt.js';
 import { Bruecke, Histogramm, Tornado, Linie, rampe } from '../charts.jsx';
 import { infrastruktur, naechsteJeArt, lagePunkte, gehMinuten, preisflaeche, distanzM, DANORD_BORIS } from '../lib/geo.js';
 import Karte from './Karte.jsx';
+import { AnfrageHinweis } from './AnfrageHinweis.jsx';
 
 const rund = (v) => Math.round(v / 1000) * 1000;
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 65);
@@ -77,6 +78,7 @@ export default function Wertermittlung() {
           <Btn p onClick={() => setNeu(true)}>+ Neue Bewertung</Btn>
         </div>
       </div>
+      {o?.ausAnfrage && <AnfrageHinweis o={o} />}
       {o?.typ === 'residual' ? <Residual id={id} o={o} /> : o ? <Haus id={id} o={o} /> : <div className="empty">Noch keine Bewertung.</div>}
       {neu && (
         <Modal title="Neue Bewertung" onClose={() => setNeu(false)}>

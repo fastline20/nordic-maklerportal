@@ -119,7 +119,7 @@ export function Tornado({ zeilen }) {
 }
 
 // Linie mit Fadenkreuz: punkte [[x, y]]
-export function Linie({ punkte, einheit = '', hoehe = 180, markX }) {
+export function Linie({ punkte, einheit = '', hoehe = 180, markX, xLabel = (v) => v, label = 'Preisindex' }) {
   const [hov, setHov] = useState(null);
   const W = 520, H = hoehe, L = 40, B = 26, T = 14, R = 14;
   const xs = punkte.map((p) => p[0]), ys = punkte.map((p) => p[1]);
@@ -128,14 +128,14 @@ export function Linie({ punkte, einheit = '', hoehe = 180, markX }) {
   const y = (v) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0 || 1));
   const d = punkte.map((p, i) => (i ? 'L' : 'M') + x(p[0]) + ' ' + y(p[1])).join(' ');
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Preisindex" onMouseLeave={() => setHov(null)}
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label} onMouseLeave={() => setHov(null)}
       onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * W; let best = 0; punkte.forEach((p, i) => { if (Math.abs(x(p[0]) - px) < Math.abs(x(punkte[best][0]) - px)) best = i; }); setHov(best); }}>
       {[0, 0.5, 1].map((f) => { const v = y0 + (y1 - y0) * f; return <g key={f}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={GRID} /><text x={L - 6} y={y(v) + 4} fontSize="10" textAnchor="end" fill={TXT}>{num(v)}</text></g>; })}
-      {punkte.map((p) => <text key={p[0]} x={x(p[0])} y={H - 8} fontSize="10" textAnchor="middle" fill={TXT}>{p[0]}</text>)}
+      {punkte.map((p, i) => <text key={p[0]} x={x(p[0])} y={H - 8} fontSize="10" textAnchor={punkte.length > 1 && i === punkte.length - 1 ? 'end' : 'middle'} fill={TXT}>{xLabel(p[0])}</text>)}
       {markX != null && <line x1={x(markX)} x2={x(markX)} y1={T} y2={H - B} stroke={TXT} strokeDasharray="3 3" />}
       <path d={d} fill="none" stroke={POS} strokeWidth="2" />
       {hov != null && <g><line x1={x(punkte[hov][0])} x2={x(punkte[hov][0])} y1={T} y2={H - B} stroke={TXT} /><circle cx={x(punkte[hov][0])} cy={y(punkte[hov][1])} r="5" fill={POS} stroke="#fff" strokeWidth="2" />
-        <text x={Math.min(W - 70, x(punkte[hov][0]) + 6)} y={T + 10} fontSize="11" fill={INK}>{punkte[hov][0]}: {num(punkte[hov][1], 1)}{einheit}</text></g>}
+        <text x={Math.min(W - 70, x(punkte[hov][0]) + 6)} y={T + 10} fontSize="11" fill={INK}>{xLabel(punkte[hov][0])}: {num(punkte[hov][1], 1)}{einheit}</text></g>}
     </svg>
   );
 }
