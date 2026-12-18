@@ -38,6 +38,8 @@ import { istDringend } from './lib/aufgaben.js';
 import Anfragen from './pages/Anfragen.jsx';
 import Erfolg from './pages/Erfolg.jsx';
 import { antwortUhr, neueAnfragen } from './lib/anfragen.js';
+import Aufnahme from './pages/Aufnahme.jsx';
+import Unterlagen from './pages/Unterlagen.jsx';
 
 const NAV = [
   ['Arbeit'],
@@ -52,6 +54,8 @@ const NAV = [
   ['uebergabe', 'Übergaben', '⚿', Uebergabe],
   ['abschluss', 'Fristen und Notar', '§', Abschluss],
   ['unterschriften', 'Unterschriften', '✍', Signatur],
+  ['aufnahme', 'Objektaufnahme', '✚', Aufnahme],
+  ['unterlagen', 'Unterlagen', '⎙', Unterlagen],
   ['Bestand'],
   ['kontakte', 'Kontakte und Parteien', '☺', Kontakte],
   ['suchkunden', 'Suchkunden', '⌕', Suchkunden],
